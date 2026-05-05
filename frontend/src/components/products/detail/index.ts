@@ -1,0 +1,9 @@
+export { ImageGallery } from './image-gallery';
+export { ImageMagnifier } from './image-magnifier';
+export { AnimatedPrice } from './animated-price';
+export { StarRating } from './star-rating';
+export { QuantityStepper } from './quantity-stepper';
+export { AddToCartButton } from './add-to-cart-button';
+export { AIInfoTable } from './ai-info-table';
+export { ProductAccordion } from './product-accordion';
+export { MobileStickyBar } from './mobile-sticky-bar';

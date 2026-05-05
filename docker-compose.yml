@@ -1,0 +1,155 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: ecommerce-nginx
+    depends_on:
+      frontend:
+        condition: service_started
+      backend-java:
+        condition: service_started
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    networks:
+      - public
+      - internal
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: dockerfile
+      target: deps
+    container_name: ecommerce-frontend
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - WATCHPACK_POLLING=true
+      - BACKEND_URL=http://backend-java:8080
+    expose:
+      - "3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    command: npm run dev
+    restart: unless-stopped
+    networks:
+      - internal
+
+  backend-java:
+    build:
+      context: ./backend-java
+      dockerfile: dockerfile
+      target: builder
+    container_name: ecommerce-backend-java
+    env_file:
+      - .env
+    environment:
+      - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/ecommerce}
+      - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:-postgres}
+      - SPRING_DATA_REDIS_HOST=${SPRING_DATA_REDIS_HOST:-redis}
+      - SPRING_DATA_REDIS_PORT=${SPRING_DATA_REDIS_PORT:-6379}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-docker}
+      - SERVER_PORT=8080
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend-java:/app
+      # Lưu cache của Maven/Gradle để không phải tải lại thư viện mỗi lần khởi động container
+      - maven_cache:/root/.m2 
+      - gradle_cache:/root/.gradle
+    # Khởi chạy Spring Boot ở chế độ dev (Giả định bạn dùng Maven. Nếu dùng Gradle, thay bằng: ./gradlew bootRun)
+    command: ./mvnw spring-boot:run
+    restart: unless-stopped
+    networks:
+      - internal
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: dockerfile
+    container_name: ecommerce-ai-service
+    env_file:
+      - .env
+    environment:
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8000
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-ecommerce}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - REDIS_HOST=${REDIS_HOST:-redis}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./ai-service:/app
+    # Kích hoạt cờ --reload của uvicorn để FastAPI tự động cập nhật khi bạn sửa code Python
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+    networks:
+      - internal
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ecommerce-postgres
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-ecommerce}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ecommerce}" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: ecommerce-redis
+    command: [ "redis-server", "--appendonly", "yes" ]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - internal
+
+volumes:
+  postgres_data:
+  redis_data:
+  maven_cache:   # Thêm volume ẩn để cache thư viện Java
+  gradle_cache:  # Thêm volume ẩn để cache thư viện Java
+
+networks:
+  public:
+    driver: bridge
+  internal:
+    driver: bridge
