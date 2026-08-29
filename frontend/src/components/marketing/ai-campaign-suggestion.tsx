@@ -129,10 +129,10 @@ export function AICampaignSuggestion() {
 
   const getImpactColor = (impact: string) => {
     switch (impact) {
-      case 'high': return 'text-emerald-600 bg-emerald-100';
-      case 'medium': return 'text-amber-600 bg-amber-100';
-      case 'low': return 'text-slate-600 bg-slate-100';
-      default: return 'text-slate-600 bg-slate-100';
+      case 'high': return 'text-emerald-400 bg-emerald-500/10';
+      case 'medium': return 'text-amber-400 bg-amber-500/10';
+      case 'low': return 'text-slate-400 bg-slate-800/50';
+      default: return 'text-slate-400 bg-slate-800/50';
     }
   };
 
@@ -159,8 +159,8 @@ export function AICampaignSuggestion() {
               <Sparkles className="w-7 h-7 text-white" />
             </motion.div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800">AI Campaign Suggestions</h3>
-              <p className="text-slate-500">
+              <h3 className="text-xl font-bold text-white">AI Campaign Suggestions</h3>
+              <p className="text-slate-400">
                 Powered by machine learning analysis of your sales data
               </p>
             </div>
@@ -178,7 +178,7 @@ export function AICampaignSuggestion() {
 
       {/* Campaign Templates */}
       <div>
-        <h4 className="text-lg font-semibold text-slate-800 mb-4">Campaign Templates</h4>
+        <h4 className="text-lg font-semibold text-white mb-4">Campaign Templates</h4>
         <div className="grid grid-cols-3 gap-4">
           {CAMPAIGN_TEMPLATES.map((template) => {
             const Icon = template.icon;
@@ -193,8 +193,8 @@ export function AICampaignSuggestion() {
                 className={cn(
                   'relative p-5 rounded-2xl cursor-pointer transition-all border-2',
                   isSelected
-                    ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-100'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/20'
+                    : 'border-white/10 bg-slate-900/50 hover:border-white/20'
                 )}
               >
                 <div
@@ -205,8 +205,8 @@ export function AICampaignSuggestion() {
                 >
                   <Icon className="w-6 h-6 text-white" />
                 </div>
-                <h5 className="font-semibold text-slate-800 mb-1">{template.name}</h5>
-                <p className="text-sm text-slate-500 mb-3">{template.description}</p>
+                <h5 className="font-semibold text-white mb-1">{template.name}</h5>
+                <p className="text-sm text-slate-400 mb-3">{template.description}</p>
                 <div className="flex items-center gap-4 text-sm">
                   <span className="text-slate-400">
                     <Clock className="w-4 h-4 inline mr-1" />
@@ -255,9 +255,9 @@ export function AICampaignSuggestion() {
                 <div className="flex items-start justify-between mb-4">
                   <div className={cn(
                     'w-10 h-10 rounded-xl flex items-center justify-center',
-                    suggestion.type === 'time' && 'bg-blue-100 text-blue-600',
-                    suggestion.type === 'discount' && 'bg-emerald-100 text-emerald-600',
-                    suggestion.type === 'products' && 'bg-purple-100 text-purple-600'
+                    suggestion.type === 'time' && 'bg-blue-500/10 text-blue-400',
+                    suggestion.type === 'discount' && 'bg-emerald-500/10 text-emerald-400',
+                    suggestion.type === 'products' && 'bg-purple-500/10 text-purple-400'
                   )}>
                     <Icon className="w-5 h-5" />
                   </div>
@@ -269,16 +269,16 @@ export function AICampaignSuggestion() {
                   </span>
                 </div>
 
-                <h4 className="font-semibold text-slate-800 mb-1">{suggestion.title}</h4>
-                <p className="text-sm text-slate-500 mb-4">{suggestion.description}</p>
+                <h4 className="font-semibold text-white mb-1">{suggestion.title}</h4>
+                <p className="text-sm text-slate-400 mb-4">{suggestion.description}</p>
 
-                <div className="bg-slate-50 rounded-lg p-3 mb-4">
-                  <div className="text-2xl font-bold text-slate-800">{suggestion.value}</div>
+                <div className="bg-slate-800/50 border border-white/5 rounded-lg p-3 mb-4">
+                  <div className="text-2xl font-bold text-white">{suggestion.value}</div>
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="w-20 h-2 bg-slate-700 rounded-full overflow-hidden">
                       <motion.div
                         className="h-full bg-emerald-500 rounded-full"
                         initial={{ width: 0 }}
@@ -286,7 +286,7 @@ export function AICampaignSuggestion() {
                         transition={{ duration: 1, delay: index * 0.1 }}
                       />
                     </div>
-                    <span className="text-sm text-slate-500">{suggestion.confidence}%</span>
+                    <span className="text-sm text-slate-400">{suggestion.confidence}%</span>
                   </div>
                   <Button
                     variant={isApplied ? 'primary' : 'ghost'}
@@ -317,8 +317,8 @@ export function AICampaignSuggestion() {
       <Card hoverable={false}>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h4 className="text-lg font-semibold text-slate-800">AI-Recommended Target Products</h4>
-            <p className="text-sm text-slate-500">Products with highest campaign potential</p>
+            <h4 className="text-lg font-semibold text-white">AI-Recommended Target Products</h4>
+            <p className="text-sm text-slate-400">Products with highest campaign potential</p>
           </div>
           <div className="flex items-center gap-2 text-sm text-emerald-600">
             <TrendingUp className="w-4 h-4" />
@@ -326,15 +326,15 @@ export function AICampaignSuggestion() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200">
+        <div className="overflow-hidden rounded-xl border border-white/10">
           <table className="w-full">
-            <thead className="bg-slate-50">
+            <thead className="bg-slate-800/50">
               <tr>
-                <th className="text-left py-3 px-4 text-sm font-medium text-slate-600">Product</th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-slate-600">Current Sales</th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-slate-600">AI Score</th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-slate-600">Potential</th>
-                <th className="text-right py-3 px-4 text-sm font-medium text-slate-600">Action</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-slate-300">Product</th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-slate-300">Current Sales</th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-slate-300">AI Score</th>
+                <th className="text-center py-3 px-4 text-sm font-medium text-slate-300">Potential</th>
+                <th className="text-right py-3 px-4 text-sm font-medium text-slate-300">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -344,33 +344,33 @@ export function AICampaignSuggestion() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  className="border-t border-slate-100 hover:bg-slate-50"
+                  className="border-t border-white/5 hover:bg-slate-800/30"
                 >
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center">
-                        <Package className="w-5 h-5 text-slate-400" />
+                      <div className="w-10 h-10 bg-slate-800 rounded-lg flex items-center justify-center">
+                        <Package className="w-5 h-5 text-slate-500" />
                       </div>
-                      <span className="font-medium text-slate-800">{product.name}</span>
+                      <span className="font-medium text-white">{product.name}</span>
                     </div>
                   </td>
-                  <td className="text-center py-3 px-4 text-slate-600">
+                  <td className="text-center py-3 px-4 text-slate-400">
                     {product.currentSales} units
                   </td>
                   <td className="text-center py-3 px-4">
                     <div className="flex items-center justify-center gap-2">
-                      <div className="w-16 h-2 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="w-16 h-2 bg-slate-700 rounded-full overflow-hidden">
                         <motion.div
                           className={cn(
                             'h-full rounded-full',
-                            product.score >= 90 ? 'bg-emerald-500' : product.score >= 80 ? 'bg-amber-500' : 'bg-slate-400'
+                            product.score >= 90 ? 'bg-emerald-500' : product.score >= 80 ? 'bg-amber-500' : 'bg-slate-500'
                           )}
                           initial={{ width: 0 }}
                           animate={{ width: `${product.score}%` }}
                           transition={{ duration: 0.8, delay: index * 0.1 }}
                         />
                       </div>
-                      <span className="text-sm font-medium text-slate-600">{product.score}</span>
+                      <span className="text-sm font-medium text-slate-400">{product.score}</span>
                     </div>
                   </td>
                   <td className="text-center py-3 px-4">
@@ -403,15 +403,15 @@ export function AICampaignSuggestion() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white rounded-2xl p-6 max-w-lg w-full shadow-2xl"
+              className="bg-slate-900 border border-white/10 rounded-2xl p-6 max-w-lg w-full shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start gap-4 mb-6">
                 <div className={cn(
                   'w-12 h-12 rounded-xl flex items-center justify-center',
-                  selectedSuggestion.type === 'time' && 'bg-blue-100 text-blue-600',
-                  selectedSuggestion.type === 'discount' && 'bg-emerald-100 text-emerald-600',
-                  selectedSuggestion.type === 'products' && 'bg-purple-100 text-purple-600'
+                  selectedSuggestion.type === 'time' && 'bg-blue-500/10 text-blue-400',
+                  selectedSuggestion.type === 'discount' && 'bg-emerald-500/10 text-emerald-400',
+                  selectedSuggestion.type === 'products' && 'bg-purple-500/10 text-purple-400'
                 )}>
                   {(() => {
                     const Icon = getTypeIcon(selectedSuggestion.type);
@@ -419,29 +419,29 @@ export function AICampaignSuggestion() {
                   })()}
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold text-slate-800">{selectedSuggestion.title}</h3>
-                  <p className="text-slate-500">{selectedSuggestion.description}</p>
+                  <h3 className="text-xl font-bold text-white">{selectedSuggestion.title}</h3>
+                  <p className="text-slate-400">{selectedSuggestion.description}</p>
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl p-6 mb-6">
+              <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-6 mb-6">
                 <div className="text-center">
-                  <div className="text-4xl font-bold text-emerald-600 mb-2">
+                  <div className="text-4xl font-bold text-emerald-400 mb-2">
                     {selectedSuggestion.value}
                   </div>
-                  <div className="flex items-center justify-center gap-2 text-sm text-slate-600">
+                  <div className="flex items-center justify-center gap-2 text-sm text-slate-400">
                     <span>Confidence:</span>
-                    <span className="font-semibold text-emerald-600">{selectedSuggestion.confidence}%</span>
+                    <span className="font-semibold text-emerald-400">{selectedSuggestion.confidence}%</span>
                   </div>
                 </div>
               </div>
 
               <div className="mb-6">
-                <h4 className="font-semibold text-slate-800 mb-2 flex items-center gap-2">
+                <h4 className="font-semibold text-white mb-2 flex items-center gap-2">
                   <Lightbulb className="w-4 h-4 text-amber-500" />
                   AI Reasoning
                 </h4>
-                <p className="text-slate-600 leading-relaxed">{selectedSuggestion.reasoning}</p>
+                <p className="text-slate-400 leading-relaxed">{selectedSuggestion.reasoning}</p>
               </div>
 
               <div className="flex gap-3">

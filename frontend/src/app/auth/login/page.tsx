@@ -1,15 +1,18 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Mail, Lock, ArrowRight, AlertCircle, Loader2, HeartPulse } from 'lucide-react';
 import { loginAction, type AuthActionState } from '@/actions/auth';
 
 const initialState: AuthActionState = { success: false };
 
-export default function LoginPage() {
+function LoginForm() {
   const [state, formAction, isPending] = useActionState(loginAction, initialState);
+  const searchParams = useSearchParams();
+  const returnUrl = searchParams.get('returnUrl') || '';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -66,6 +69,7 @@ export default function LoginPage() {
       </AnimatePresence>
 
       <form action={formAction} className="space-y-5">
+        <input type="hidden" name="returnUrl" value={returnUrl} />
         {/* Email */}
         <div>
           <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5 ml-0.5">
@@ -80,6 +84,7 @@ export default function LoginPage() {
               name="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              autoComplete="off"
               className="block w-full pl-10 pr-4 py-3 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all duration-200"
               placeholder="nhap@email.com"
             />
@@ -109,6 +114,7 @@ export default function LoginPage() {
               name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
               className="block w-full pl-10 pr-4 py-3 bg-slate-50/80 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400 transition-all duration-200"
               placeholder="••••••••"
             />
@@ -153,13 +159,29 @@ export default function LoginPage() {
       </div>
 
       {/* Subtle security footer */}
-      <div className="mt-5 pt-4 border-t border-slate-100 text-center">
+      <div className="mt-5 pt-4 border-t border-slate-100 text-center space-y-3">
         <p className="text-[11px] text-slate-400">
           Được bảo vệ bởi hệ thống bảo mật cấp doanh nghiệp
           <br />
           <span className="text-slate-300">© 2026 NutraWell Health Technologies</span>
         </p>
+        
+        <Link 
+          href="/admin/login" 
+          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-teal-600 transition-colors"
+        >
+          <span>Đăng nhập dành cho Quản trị viên</span>
+          <ArrowRight className="w-3 h-3" />
+        </Link>
       </div>
     </motion.div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><Loader2 className="w-8 h-8 animate-spin text-teal-500" /></div>}>
+      <LoginForm />
+    </Suspense>
   );
 }

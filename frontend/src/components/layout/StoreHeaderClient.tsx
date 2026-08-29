@@ -38,6 +38,7 @@ interface PageResponse<T> {
 const navLinks = [
   { href: '/', label: 'Trang Chủ' },
   { href: '/products', label: 'Sản Phẩm' },
+  { href: '/chat', label: 'Tư Vấn Dược Sĩ AI' },
   { href: '/health-profile', label: 'Hồ Sơ Sức Khỏe AI' },
   { href: '/orders', label: 'Đơn Hàng Của Tôi' },
 ];

@@ -10,20 +10,28 @@
 //   - Có session + ROLE_ADMIN → "Chào, [Tên]" + "Vào trang Quản trị" + "Đăng xuất"
 //   - Có session + ROLE_USER  → "Chào, [Tên]" + "Đăng xuất"
 // ========================================================================================
+'use client';
 
+import { useEffect, useState } from 'react';
 import { getSession } from '@/actions/auth';
 import { StoreHeaderClient } from './StoreHeaderClient';
 
-/**
- * Server Component: Đọc session cookie trên server rồi truyền xuống Client Component.
- * Đảm bảo trạng thái đăng nhập luôn chính xác, không phụ thuộc vào Zustand/localStorage.
- */
-export async function StoreHeader() {
-  const session = await getSession();
+export function StoreHeader() {
+  const [user, setUser] = useState<any>(null);
 
-  return (
-    <StoreHeaderClient
-      user={session?.user ?? null}
-    />
-  );
+  useEffect(() => {
+    let isMounted = true;
+    getSession()
+      .then((session) => {
+        if (isMounted) setUser(session?.user ?? null);
+      })
+      .catch(() => {
+        if (isMounted) setUser(null);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  return <StoreHeaderClient user={user} />;
 }

@@ -66,16 +66,16 @@ export function PreviewPanel({ mode, bannerUrl, bannerPosition, flashSale }: Pre
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-slate-200/50 overflow-hidden">
+    <div className="bg-slate-900/50 backdrop-blur-xl border border-white/[0.08] rounded-2xl overflow-hidden shadow-2xl shadow-emerald-900/20">
       {/* Preview Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-slate-900/80">
         <div className="flex items-center gap-2">
           {isMobile ? (
-            <Smartphone className="w-4 h-4 text-slate-500" />
+            <Smartphone className="w-4 h-4 text-slate-400" />
           ) : (
-            <Monitor className="w-4 h-4 text-slate-500" />
+            <Monitor className="w-4 h-4 text-slate-400" />
           )}
-          <span className="text-sm font-medium text-slate-700">
+          <span className="text-sm font-medium text-white">
             {isMobile ? 'Mobile Preview' : 'Desktop Preview'}
           </span>
         </div>
@@ -95,14 +95,14 @@ export function PreviewPanel({ mode, bannerUrl, bannerPosition, flashSale }: Pre
 
       {/* Device Frame */}
       <div className={cn(
-        'relative mx-auto bg-slate-900 transition-all duration-500',
+        'relative mx-auto bg-slate-950/80 transition-all duration-500 ring-1 ring-white/10',
         isMobile
-          ? 'w-[280px] rounded-[2rem] p-2 my-4'
-          : 'w-full'
+          ? 'w-[280px] rounded-[2rem] p-2 my-4 shadow-xl shadow-black/50'
+          : 'w-full my-4 rounded-xl overflow-hidden'
       )}>
         {/* Mobile notch */}
         {isMobile && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-5 bg-slate-900 rounded-b-xl z-10" />
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-5 bg-slate-950/80 rounded-b-xl z-10" />
         )}
 
         {/* Screen Content */}
@@ -306,13 +306,13 @@ export function PreviewPanel({ mode, bannerUrl, bannerPosition, flashSale }: Pre
       </div>
 
       {/* Live indicator */}
-      <div className="px-4 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-center gap-2">
+      <div className="px-4 py-3 border-t border-white/[0.08] bg-slate-900/80 flex items-center justify-center gap-2">
         <motion.div
           animate={{ scale: [1, 1.2, 1] }}
           transition={{ duration: 1.5, repeat: Infinity }}
           className="w-2 h-2 bg-emerald-500 rounded-full"
         />
-        <span className="text-xs text-slate-500">Live Preview - Updates in real-time</span>
+        <span className="text-xs text-slate-400">Live Preview - Updates in real-time</span>
       </div>
     </div>
   );

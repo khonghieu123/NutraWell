@@ -1,424 +1,300 @@
-// app/admin/marketing/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
+  LayoutDashboard,
   Megaphone,
-  Plus,
+  ImageIcon,
   Zap,
-  Calendar,
-  Tag,
-  Eye,
-  Pause,
-  Play,
-  Trash2,
-  Edit3,
   TrendingUp,
-  Target,
   BarChart3,
-  AlertTriangle,
-  Sparkles,
-  ChevronRight,
+  Target,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
   ExternalLink,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { fadeInUp, staggerContainer } from '@/lib/motion';
+import { fetchCampaignStats, type CampaignStats } from '@/lib/admin-api';
+import { CampaignManager } from '@/components/marketing/campaign-manager';
+import { BannerManager } from '@/components/marketing/banner-manager';
+import { FlashSaleTimeline } from '@/components/marketing/flash-sale-timeline';
 
-/* ────────────────── Mock Data ────────────────── */
+// ==================== Types ====================
 
-interface FlashSale {
-  id: string;
-  title: string;
-  description: string;
-  productName: string;
-  originalPrice: number;
-  salePrice: number;
-  discount: number;
-  startDate: string;
-  endDate: string;
-  status: 'active' | 'scheduled' | 'ended';
-  impressions: number;
-  conversions: number;
-  expiryReason: boolean; // true = near-expiry push
-  bannerColor: string;
-}
+type TabType = 'campaigns' | 'banner' | 'flash-sale';
 
-const flashSales: FlashSale[] = [
-  {
-    id: '1',
-    title: 'Spring Immunity Boost',
-    description:
-      'Push near-expiry Omega-3 Fish Oil batches with a compelling 30% discount before shelf-life threshold.',
-    productName: 'Omega-3 Fish Oil 1000mg',
-    originalPrice: 45.99,
-    salePrice: 31.99,
-    discount: 30,
-    startDate: '2026-04-28',
-    endDate: '2026-05-15',
-    status: 'active',
-    impressions: 12450,
-    conversions: 892,
-    expiryReason: true,
-    bannerColor: 'from-emerald-500 to-teal-500',
-  },
-  {
-    id: '2',
-    title: 'Gut Health Weekend',
-    description:
-      'Probiotic Complex batch expiring soon — aggressive 40% off to clear remaining 85 units quickly.',
-    productName: 'Probiotic Complex 50B CFU',
-    originalPrice: 38.99,
-    salePrice: 23.39,
-    discount: 40,
-    startDate: '2026-05-05',
-    endDate: '2026-05-12',
-    status: 'scheduled',
-    impressions: 0,
-    conversions: 0,
-    expiryReason: true,
-    bannerColor: 'from-violet-500 to-purple-500',
-  },
-  {
-    id: '3',
-    title: 'Vitamin D3 Summer Sale',
-    description:
-      'Seasonal promotion for Vitamin D3. Not expiry-driven — purely demand-based marketing campaign.',
-    productName: 'Vitamin D3 5000IU',
-    originalPrice: 22.99,
-    salePrice: 18.39,
-    discount: 20,
-    startDate: '2026-04-01',
-    endDate: '2026-04-30',
-    status: 'ended',
-    impressions: 34200,
-    conversions: 2180,
-    expiryReason: false,
-    bannerColor: 'from-amber-500 to-orange-500',
-  },
+const tabs = [
+  { id: 'campaigns' as TabType, label: 'Chiến Dịch', icon: Megaphone, description: 'Quản lý chiến dịch marketing' },
+  { id: 'banner' as TabType, label: 'Quản Lý Banner', icon: ImageIcon, description: 'Quản lý hình ảnh quảng cáo' },
+  { id: 'flash-sale' as TabType, label: 'Flash Sale', icon: Zap, description: 'Chiến dịch giảm giá chớp nhoáng' },
 ];
 
-/* ────────────────── Status Config ────────────────── */
+// ==================== Toast Notification ====================
 
-const saleStatusConfig: Record<
-  string,
-  { label: string; bg: string; text: string; border: string; dot: string }
-> = {
-  active: {
-    label: 'Active',
-    bg: 'bg-emerald-500/10',
-    text: 'text-emerald-400',
-    border: 'border-emerald-500/25',
-    dot: 'bg-emerald-400',
-  },
-  scheduled: {
-    label: 'Scheduled',
-    bg: 'bg-cyan-500/10',
-    text: 'text-cyan-400',
-    border: 'border-cyan-500/25',
-    dot: 'bg-cyan-400',
-  },
-  ended: {
-    label: 'Ended',
-    bg: 'bg-slate-500/10',
-    text: 'text-slate-400',
-    border: 'border-slate-500/25',
-    dot: 'bg-slate-500',
-  },
-};
+interface ToastMessage {
+  id: number;
+  type: 'success' | 'error';
+  message: string;
+}
 
-/* ────────────────── Page Component ────────────────── */
+function ToastContainer({ toasts, onDismiss }: { toasts: ToastMessage[]; onDismiss: (id: number) => void }) {
+  return (
+    <div className="fixed bottom-6 right-6 z-50 space-y-3">
+      <AnimatePresence>
+        {toasts.map((toast) => (
+          <motion.div
+            key={toast.id}
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            className={cn(
+              'flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-2xl backdrop-blur-xl border cursor-pointer min-w-[320px]',
+              toast.type === 'success'
+                ? 'bg-emerald-950/90 border-emerald-500/30 text-emerald-200'
+                : 'bg-red-950/90 border-red-500/30 text-red-200'
+            )}
+            onClick={() => onDismiss(toast.id)}
+          >
+            {toast.type === 'success' ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
+            )}
+            <span className="text-sm font-medium">{toast.message}</span>
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
 
-export default function AdminMarketingPage() {
-  const [activeTab, setActiveTab] = useState<'all' | 'active' | 'scheduled' | 'ended'>('all');
+// ==================== Stats Cards ====================
 
-  const filteredSales =
-    activeTab === 'all'
-      ? flashSales
-      : flashSales.filter((s) => s.status === activeTab);
+interface StatsData {
+  total: number;
+  active: number;
+  scheduled: number;
+  ended: number;
+}
 
-  const totalImpressions = flashSales.reduce((a, b) => a + b.impressions, 0);
-  const totalConversions = flashSales.reduce((a, b) => a + b.conversions, 0);
+function QuickStats({ stats, loading }: { stats: StatsData | null; loading: boolean }) {
+  const items = [
+    { label: 'Tổng chiến dịch', value: stats?.total ?? 0, icon: Megaphone, color: 'emerald', change: 'Tất cả' },
+    { label: 'Đang hoạt động', value: stats?.active ?? 0, icon: Target, color: 'blue', change: 'Active' },
+    { label: 'Đã lên lịch', value: stats?.scheduled ?? 0, icon: BarChart3, color: 'purple', change: 'Scheduled' },
+    { label: 'Đã kết thúc', value: stats?.ended ?? 0, icon: TrendingUp, color: 'amber', change: 'Ended' },
+  ];
 
   return (
-    <div className="p-6 lg:p-8 space-y-6">
-      {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-              <Megaphone className="h-6 w-6 text-emerald-400" />
-            </div>
-            Flash Sales & Campaigns
-          </h1>
-          <p className="text-sm text-slate-400 mt-2">
-            Manage promotional banners to push near-expiry products and boost
-            conversions
-          </p>
-        </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 transition-all active:scale-[0.98]">
-          <Plus className="h-4 w-4" />
-          Create Campaign
-        </button>
-      </div>
-
-      {/* ── Overview Stats ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        {[
-          {
-            label: 'Active Campaigns',
-            value: flashSales.filter((s) => s.status === 'active').length,
-            icon: Zap,
-            color: 'emerald',
-          },
-          {
-            label: 'Total Impressions',
-            value: totalImpressions.toLocaleString(),
-            icon: Eye,
-            color: 'cyan',
-          },
-          {
-            label: 'Conversions',
-            value: totalConversions.toLocaleString(),
-            icon: Target,
-            color: 'teal',
-          },
-          {
-            label: 'Avg Conv. Rate',
-            value:
-              totalImpressions > 0
-                ? `${((totalConversions / totalImpressions) * 100).toFixed(1)}%`
-                : '0%',
-            icon: BarChart3,
-            color: 'violet',
-          },
-        ].map((stat) => {
-          const colorMap: Record<string, { bg: string; text: string; border: string }> = {
-            emerald: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/20' },
-            cyan: { bg: 'bg-cyan-500/10', text: 'text-cyan-400', border: 'border-cyan-500/20' },
-            teal: { bg: 'bg-teal-500/10', text: 'text-teal-400', border: 'border-teal-500/20' },
-            violet: { bg: 'bg-violet-500/10', text: 'text-violet-400', border: 'border-violet-500/20' },
-          };
-          const c = colorMap[stat.color];
-          return (
-            <div
-              key={stat.label}
-              className={cn(
-                'flex items-center gap-4 p-4 rounded-xl border bg-slate-900/60 backdrop-blur-sm',
-                c.border
-              )}
-            >
-              <div className={cn('p-2.5 rounded-xl border', c.bg, c.border)}>
-                <stat.icon className={cn('h-5 w-5', c.text)} />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-white">{stat.value}</p>
-                <p className="text-xs text-slate-400 font-medium">{stat.label}</p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ── Tab Filters ── */}
-      <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.06] w-fit">
-        {(['all', 'active', 'scheduled', 'ended'] as const).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className={cn(
-              'px-4 py-2 rounded-lg text-xs font-semibold transition-all capitalize',
-              activeTab === tab
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm'
-                : 'text-slate-500 hover:text-slate-300 border border-transparent'
-            )}
+    <motion.div
+      variants={staggerContainer}
+      initial="initial"
+      animate="animate"
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6"
+    >
+      {items.map((stat, index) => {
+        const Icon = stat.icon;
+        return (
+          <motion.div
+            key={stat.label}
+            variants={fadeInUp}
+            custom={index}
+            className="relative overflow-hidden bg-slate-900/50 backdrop-blur-sm rounded-2xl p-5 border border-white/[0.08] hover:border-white/[0.15] shadow-lg shadow-emerald-500/5 transition-all group"
           >
-            {tab === 'all' ? 'All Campaigns' : tab}
-          </button>
-        ))}
-      </div>
-
-      {/* ── Campaign Cards ── */}
-      <div className="space-y-4">
-        {filteredSales.map((sale) => {
-          const st = saleStatusConfig[sale.status];
-          return (
-            <div
-              key={sale.id}
-              className="group rounded-2xl border border-white/[0.08] bg-slate-900/60 backdrop-blur-sm overflow-hidden hover:border-white/[0.12] transition-all"
-            >
-              {/* Banner Preview Strip */}
+            <div className="flex items-start justify-between mb-3">
               <div
                 className={cn(
-                  'h-2 bg-gradient-to-r',
-                  sale.bannerColor
+                  'w-11 h-11 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110',
+                  stat.color === 'emerald' && 'bg-emerald-500/20 text-emerald-400',
+                  stat.color === 'blue' && 'bg-blue-500/20 text-blue-400',
+                  stat.color === 'purple' && 'bg-purple-500/20 text-purple-400',
+                  stat.color === 'amber' && 'bg-amber-500/20 text-amber-400'
                 )}
-              />
-
-              <div className="p-6">
-                <div className="flex flex-col lg:flex-row lg:items-start gap-6">
-                  {/* Banner Preview Card */}
-                  <div className="shrink-0 w-full lg:w-72">
-                    <div
-                      className={cn(
-                        'relative rounded-xl p-5 bg-gradient-to-br overflow-hidden',
-                        sale.bannerColor
-                      )}
-                    >
-                      {/* Decorative shapes */}
-                      <div className="absolute top-0 right-0 w-20 h-20 rounded-full bg-white/10 -translate-y-1/2 translate-x-1/2" />
-                      <div className="absolute bottom-0 left-0 w-16 h-16 rounded-full bg-white/5 translate-y-1/3 -translate-x-1/3" />
-
-                      <div className="relative">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-white/80">
-                          Flash Sale
-                        </p>
-                        <h3 className="text-lg font-bold text-white mt-1 leading-tight">
-                          {sale.title}
-                        </h3>
-                        <div className="flex items-center gap-2 mt-3">
-                          <span className="text-2xl font-black text-white">
-                            {sale.discount}% OFF
-                          </span>
-                        </div>
-                        <p className="text-xs text-white/70 mt-1">
-                          {sale.productName}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Details */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <h3 className="text-lg font-bold text-white">
-                            {sale.title}
-                          </h3>
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border',
-                              st.bg,
-                              st.text,
-                              st.border
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                'h-1.5 w-1.5 rounded-full',
-                                st.dot,
-                                sale.status === 'active' && 'animate-pulse'
-                              )}
-                            />
-                            {st.label}
-                          </span>
-                          {sale.expiryReason && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase tracking-wider">
-                              <AlertTriangle className="h-3 w-3" />
-                              Near-Expiry Push
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm text-slate-400 mt-2 leading-relaxed max-w-xl">
-                          {sale.description}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Meta info grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
-                        <Calendar className="h-3.5 w-3.5 text-slate-500" />
-                        <span>
-                          {sale.startDate} → {sale.endDate}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
-                        <Tag className="h-3.5 w-3.5 text-slate-500" />
-                        <span>
-                          <span className="line-through text-slate-500">
-                            ${sale.originalPrice}
-                          </span>{' '}
-                          <span className="text-emerald-400 font-semibold">
-                            ${sale.salePrice}
-                          </span>
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
-                        <Eye className="h-3.5 w-3.5 text-slate-500" />
-                        <span>
-                          {sale.impressions.toLocaleString()} impressions
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
-                        <TrendingUp className="h-3.5 w-3.5 text-slate-500" />
-                        <span>
-                          {sale.conversions.toLocaleString()} conversions
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-2 mt-5 pt-4 border-t border-white/[0.05]">
-                      {sale.status === 'active' && (
-                        <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 transition-all">
-                          <Pause className="h-3.5 w-3.5" />
-                          Pause
-                        </button>
-                      )}
-                      {sale.status === 'scheduled' && (
-                        <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all">
-                          <Play className="h-3.5 w-3.5" />
-                          Activate Now
-                        </button>
-                      )}
-                      <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.06] hover:text-white transition-all">
-                        <Edit3 className="h-3.5 w-3.5" />
-                        Edit
-                      </button>
-                      <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.06] hover:text-white transition-all">
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Preview
-                      </button>
-                      <button className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-red-400/70 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/20 transition-all ml-auto">
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </div>
+              >
+                <Icon className="w-5 h-5" />
               </div>
             </div>
-          );
-        })}
-      </div>
+            <div className="text-2xl font-bold text-white mb-1">
+              {loading ? (
+                <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+              ) : (
+                stat.value
+              )}
+            </div>
+            <div className="text-sm text-slate-400 mb-2">{stat.label}</div>
+            <div className="text-xs text-emerald-400 font-medium flex items-center gap-1">
+              <ArrowRight className="w-3 h-3" />
+              {stat.change}
+            </div>
+            {/* Decorative circle */}
+            <div
+              className={cn(
+                'absolute -right-4 -bottom-4 w-24 h-24 rounded-full opacity-[0.06]',
+                stat.color === 'emerald' && 'bg-emerald-500',
+                stat.color === 'blue' && 'bg-blue-500',
+                stat.color === 'purple' && 'bg-purple-500',
+                stat.color === 'amber' && 'bg-amber-500'
+              )}
+            />
+          </motion.div>
+        );
+      })}
+    </motion.div>
+  );
+}
 
-      {/* ── AI Suggestion ── */}
-      <div className="rounded-2xl border border-violet-500/20 bg-violet-500/[0.03] backdrop-blur-sm p-6">
-        <div className="flex items-start gap-4">
-          <div className="p-2.5 rounded-xl bg-violet-500/15 border border-violet-500/25">
-            <Sparkles className="h-5 w-5 text-violet-400" />
+// ==================== Main Marketing Page ====================
+
+export default function MarketingPage() {
+  const [activeTab, setActiveTab] = useState<TabType>('campaigns');
+  const [stats, setStats] = useState<StatsData | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  // Load stats
+  const loadStats = useCallback(async () => {
+    setStatsLoading(true);
+    try {
+      const data: CampaignStats = await fetchCampaignStats();
+      setStats({
+        total: data.total,
+        active: data.active,
+        scheduled: data.scheduled,
+        ended: data.ended,
+      });
+    } catch (err) {
+      console.error('Failed to load campaign stats:', err);
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadStats();
+  }, [loadStats]);
+
+  // Toast helpers
+  const showToast = useCallback((type: 'success' | 'error', message: string) => {
+    const id = Date.now();
+    setToasts((prev) => [...prev, { id, type, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4000);
+  }, []);
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  // Callback when data is saved → refresh stats
+  const handleDataSaved = useCallback(
+    (message?: string) => {
+      showToast('success', message || 'Đã lưu thành công!');
+      loadStats();
+    },
+    [showToast, loadStats]
+  );
+
+  const handleError = useCallback(
+    (message?: string) => {
+      showToast('error', message || 'Có lỗi xảy ra. Vui lòng thử lại.');
+    },
+    [showToast]
+  );
+
+  return (
+    <div className="min-h-screen bg-transparent">
+      <div className="max-w-[1800px] mx-auto p-6">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6"
+        >
+          <div className="flex items-center gap-4 mb-2">
+            <div className="p-2.5 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-lg shadow-emerald-500/20">
+              <LayoutDashboard className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-100">Quản Lý Tiếp Thị</h1>
+              <p className="text-slate-400 text-sm">
+                Quản lý chiến dịch, banner và flash sale — dữ liệu đồng bộ theo thời gian thực
+              </p>
+            </div>
           </div>
-          <div className="flex-1">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              AI Marketing Suggestion
-              <span className="px-2 py-0.5 rounded-md bg-violet-500/15 border border-violet-500/20 text-[10px] font-semibold text-violet-400 uppercase tracking-wider">
-                New
-              </span>
-            </h3>
-            <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">
-              Based on current inventory analysis, <strong className="text-white">Probiotic Complex 50B CFU (Batch #LOT-2024-PBX-033)</strong> has
-              only 30 days until expiry with 85 units remaining. A targeted email
-              campaign to 2,400 users who previously purchased probiotics could
-              yield an estimated 12% conversion rate.
-            </p>
-            <button className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-violet-500/15 text-violet-400 border border-violet-500/25 hover:bg-violet-500/25 transition-all">
-              <Sparkles className="h-3 w-3" />
-              Generate Campaign
-              <ChevronRight className="h-3 w-3" />
-            </button>
+          <div className="flex justify-end mb-4">
+            <a 
+              href="/" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2 rounded-xl transition-all border border-slate-700/50 hover:border-emerald-500/50 hover:shadow-lg hover:shadow-emerald-500/10 text-sm font-medium"
+            >
+              <ExternalLink className="w-4 h-4" />
+              Xem trước giao diện cửa hàng
+            </a>
+          </div>
+        </motion.div>
+
+        {/* Quick Stats */}
+        <QuickStats stats={stats} loading={statsLoading} />
+
+        {/* Tab Navigation */}
+        <div className="bg-slate-900/50 rounded-2xl shadow-sm border border-white/10 p-1.5 mb-6 backdrop-blur-sm">
+          <div className="flex gap-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    'relative flex items-center gap-2 px-5 py-3 rounded-xl font-medium transition-all duration-300 flex-1',
+                    isActive
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  )}
+                >
+                  <Icon className="w-5 h-5 flex-shrink-0" />
+                  <span className="hidden sm:inline">{tab.label}</span>
+                  {isActive && (
+                    <span className="hidden md:inline text-xs opacity-80 ml-1">— {tab.description}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        {/* Tab Content */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+          >
+            {activeTab === 'campaigns' && (
+              <CampaignManager onSaved={handleDataSaved} onError={handleError} />
+            )}
+            {activeTab === 'banner' && (
+              <BannerManager onSaved={handleDataSaved} onError={handleError} />
+            )}
+            {activeTab === 'flash-sale' && (
+              <FlashSaleTimeline onSaved={handleDataSaved} onError={handleError} />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
+
+      {/* Toast notifications */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

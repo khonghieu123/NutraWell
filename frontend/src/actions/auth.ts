@@ -19,7 +19,7 @@ import { loginSchema, registerSchema } from '@/lib/validations/auth';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8080';
 const COOKIE_NAME = 'nutrawell-session';
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+// const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days — currently using session cookies
 
 // ── Types ──
 
@@ -78,7 +78,7 @@ async function setSession(data: BackendAuthResponse): Promise<void> {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: COOKIE_MAX_AGE,
+    // maxAge removed to make it a session cookie
   });
 
   // Also set a non-httpOnly cookie for middleware route protection
@@ -87,7 +87,7 @@ async function setSession(data: BackendAuthResponse): Promise<void> {
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: COOKIE_MAX_AGE,
+    // maxAge removed to make it a session cookie
   });
 }
 
@@ -136,6 +136,7 @@ export async function loginAction(
     email: formData.get('email') as string,
     password: formData.get('password') as string,
   };
+  const returnUrl = formData.get('returnUrl') as string;
 
   const validationResult = loginSchema.safeParse(rawData);
 
@@ -186,7 +187,10 @@ export async function loginAction(
   await setSession(responseData);
 
   // 4. RBAC Smart Routing — redirect() throws internally, must be outside try/catch
-  const redirectPath = getRedirectPath(responseData.user.role);
+  let redirectPath = getRedirectPath(responseData.user.role);
+  if (returnUrl && returnUrl.startsWith('/')) {
+    redirectPath = returnUrl;
+  }
   redirect(redirectPath);
 }
 

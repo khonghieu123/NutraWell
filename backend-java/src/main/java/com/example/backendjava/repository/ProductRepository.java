@@ -19,6 +19,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Page<Product> findByDeletedAtIsNull(Pageable pageable);
 
+    @Query("SELECT p FROM Product p WHERE (:includeDeleted = true OR p.deletedAt IS NULL) " +
+           "AND (:keyword IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.slug) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+    Page<Product> searchAdminProducts(
+            @Param("keyword") String keyword,
+            @Param("includeDeleted") boolean includeDeleted,
+            Pageable pageable
+    );
+
     Optional<Product> findBySlugAndDeletedAtIsNull(String slug);
 
     @Query("SELECT p FROM Product p WHERE p.deletedAt IS NULL " +

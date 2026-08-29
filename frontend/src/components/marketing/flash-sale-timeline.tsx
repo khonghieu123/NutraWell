@@ -3,6 +3,13 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  fetchCampaigns,
+  createCampaign,
+  updateCampaign,
+  deleteCampaign,
+  fetchAdminProducts
+} from '@/lib/admin-api';
+import {
   Zap,
   Plus,
   Trash2,
@@ -19,12 +26,8 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 interface FlashSaleTimelineProps {
-  onUpdate: (data: {
-    title: string;
-    discount: number;
-    startTime: Date;
-    endTime: Date;
-  }) => void;
+  onSaved?: (message?: string) => void;
+  onError?: (message?: string) => void;
 }
 
 interface FlashSale {
@@ -37,14 +40,6 @@ interface FlashSale {
   color: string;
 }
 
-const MOCK_PRODUCTS = [
-  { id: '1', name: 'Vitamin C 1000mg', price: 250000 },
-  { id: '2', name: 'Omega 3 Fish Oil', price: 350000 },
-  { id: '3', name: 'Protein Powder', price: 450000 },
-  { id: '4', name: 'Multivitamin', price: 180000 },
-  { id: '5', name: 'Calcium + D3', price: 220000 },
-];
-
 const COLORS = [
   'from-rose-500 to-pink-500',
   'from-amber-500 to-orange-500',
@@ -55,36 +50,9 @@ const COLORS = [
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
-  const [flashSales, setFlashSales] = useState<FlashSale[]>([
-    {
-      id: '1',
-      title: 'Morning Flash',
-      discount: 30,
-      startHour: 8,
-      endHour: 11,
-      products: ['1', '2'],
-      color: COLORS[0],
-    },
-    {
-      id: '2',
-      title: 'Lunch Deal',
-      discount: 25,
-      endHour: 14,
-      startHour: 12,
-      products: ['3', '4'],
-      color: COLORS[1],
-    },
-    {
-      id: '3',
-      title: 'Evening Special',
-      discount: 40,
-      startHour: 18,
-      endHour: 21,
-      products: ['1', '3', '5'],
-      color: COLORS[2],
-    },
-  ]);
+export function FlashSaleTimeline({ onSaved, onError }: FlashSaleTimelineProps) {
+  const [flashSales, setFlashSales] = useState<FlashSale[]>([]);
+  const [products, setProducts] = useState<{id: string, name: string, price: number}[]>([]);
   const [selectedSale, setSelectedSale] = useState<FlashSale | null>(null);
   const [isDragging, setIsDragging] = useState<{ id: string; edge: 'start' | 'end' | 'move' } | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -101,22 +69,44 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
     return () => clearInterval(interval);
   }, [isPlaying]);
 
+  // Fetch initial data
   useEffect(() => {
-    if (selectedSale) {
-      const today = new Date();
-      const startTime = new Date(today);
-      startTime.setHours(selectedSale.startHour, 0, 0, 0);
-      const endTime = new Date(today);
-      endTime.setHours(selectedSale.endHour, 0, 0, 0);
+    async function load() {
+      try {
+        const prods = await fetchAdminProducts();
+        if (prods && prods.length > 0) {
+          setProducts(prods.map(p => ({ id: p.id.toString(), name: p.name, price: p.price })));
+        }
+      } catch (err) {
+        console.error('Failed to load products:', err);
+      }
 
-      onUpdate({
-        title: selectedSale.title,
-        discount: selectedSale.discount,
-        startTime,
-        endTime,
-      });
+      try {
+        const camps = await fetchCampaigns();
+        if (camps) {
+          const mappedSales = camps.map(c => {
+            const start = c.startDate ? new Date(c.startDate) : new Date();
+            const end = c.endDate ? new Date(c.endDate) : new Date();
+            return {
+              id: c.id.toString(),
+              title: c.title,
+              discount: c.discount || 0,
+              startHour: start.getHours(),
+              endHour: Math.max(start.getHours() + 1, end.getHours()),
+              products: c.productId ? [c.productId.toString()] : [],
+              color: c.bannerColor || COLORS[c.id % COLORS.length],
+            };
+          });
+          setFlashSales(mappedSales);
+        }
+      } catch (err) {
+        console.error('Failed to load campaigns:', err);
+      }
     }
-  }, [selectedSale, onUpdate]);
+    load();
+  }, []);
+
+  // Removed old onUpdate preview sync — now uses onSaved/onError for toast feedback
 
   const getHourFromPosition = useCallback((clientX: number) => {
     if (!timelineRef.current) return 0;
@@ -162,27 +152,67 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
   }, [isDragging, getHourFromPosition]);
 
   const handleMouseUp = useCallback(() => {
+    if (isDragging) {
+      const sale = flashSales.find(s => s.id === isDragging.id);
+      if (sale) {
+        const today = new Date();
+        const start = new Date(today); start.setHours(sale.startHour, 0, 0, 0);
+        const end = new Date(today); end.setHours(sale.endHour, 0, 0, 0);
+        
+        updateCampaign(Number(sale.id), {
+          startDate: start.toISOString(),
+          endDate: end.toISOString()
+        }).catch(console.error);
+      }
+    }
     setIsDragging(null);
-  }, []);
+  }, [isDragging, flashSales]);
 
-  const addFlashSale = () => {
-    const newSale: FlashSale = {
-      id: Date.now().toString(),
-      title: 'New Flash Sale',
-      discount: 20,
-      startHour: 14,
-      endHour: 17,
-      products: [],
-      color: COLORS[flashSales.length % COLORS.length],
-    };
-    setFlashSales(prev => [...prev, newSale]);
-    setSelectedSale(newSale);
+  const addFlashSale = async () => {
+    try {
+      const today = new Date();
+      const start = new Date(today); start.setHours(14, 0, 0, 0);
+      const end = new Date(today); end.setHours(17, 0, 0, 0);
+      const color = COLORS[flashSales.length % COLORS.length];
+
+      const newCamp = await createCampaign({
+        title: 'New Flash Sale',
+        discount: 20,
+        startDate: start.toISOString(),
+        endDate: end.toISOString(),
+        status: 'SCHEDULED',
+        bannerColor: color
+      });
+
+      const newSale: FlashSale = {
+        id: newCamp.id.toString(),
+        title: newCamp.title,
+        discount: newCamp.discount || 20,
+        startHour: 14,
+        endHour: 17,
+        products: [],
+        color: newCamp.bannerColor || color,
+      };
+      setFlashSales(prev => [...prev, newSale]);
+      setSelectedSale(newSale);
+      onSaved?.('Đã tạo Flash Sale mới');
+    } catch (err) {
+      console.error('Error adding sale:', err);
+      onError?.('Tạo Flash Sale thất bại');
+    }
   };
 
-  const deleteSale = (id: string) => {
-    setFlashSales(prev => prev.filter(s => s.id !== id));
-    if (selectedSale?.id === id) {
-      setSelectedSale(null);
+  const deleteSale = async (id: string) => {
+    try {
+      await deleteCampaign(Number(id));
+      setFlashSales(prev => prev.filter(s => s.id !== id));
+      if (selectedSale?.id === id) {
+        setSelectedSale(null);
+      }
+      onSaved?.('Đã xóa Flash Sale');
+    } catch (err) {
+      console.error('Error deleting sale:', err);
+      onError?.('Xóa Flash Sale thất bại');
     }
   };
 
@@ -195,6 +225,28 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
     }
   };
 
+  const handleSaveSale = async () => {
+    if (!selectedSale) return;
+    try {
+      const today = new Date();
+      const start = new Date(today); start.setHours(selectedSale.startHour, 0, 0, 0);
+      const end = new Date(today); end.setHours(selectedSale.endHour, 0, 0, 0);
+      
+      await updateCampaign(Number(selectedSale.id), {
+        title: selectedSale.title,
+        discount: selectedSale.discount,
+        startDate: start.toISOString(),
+        endDate: end.toISOString(),
+        productId: selectedSale.products.length > 0 ? Number(selectedSale.products[0]) : undefined,
+      });
+      setSelectedSale(null);
+      onSaved?.(`Đã lưu Flash Sale "${selectedSale.title}"`);
+    } catch (err) {
+      console.error('Error saving sale:', err);
+      onError?.('Lưu Flash Sale thất bại');
+    }
+  };
+
   const currentHour = currentTime.getHours() + currentTime.getMinutes() / 60;
   const currentPosition = (currentHour / 24) * 100;
 
@@ -204,13 +256,13 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
       <Card hoverable={false}>
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h3 className="text-lg font-semibold text-slate-800">Flash Sale Timeline</h3>
-            <p className="text-sm text-slate-500">Drag to adjust time ranges</p>
+            <h3 className="text-lg font-semibold text-white">Flash Sale Timeline</h3>
+            <p className="text-sm text-slate-400">Drag to adjust time ranges</p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-slate-100 rounded-lg px-3 py-2">
-              <Clock className="w-4 h-4 text-slate-500" />
-              <span className="text-sm font-mono font-medium text-slate-700">
+            <div className="flex items-center gap-2 bg-slate-800/50 border border-white/10 rounded-lg px-3 py-2">
+              <Clock className="w-4 h-4 text-slate-400" />
+              <span className="text-sm font-mono font-medium text-slate-200">
                 {currentTime.toLocaleTimeString()}
               </span>
             </div>
@@ -235,19 +287,19 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
         {/* Timeline */}
         <div
           ref={timelineRef}
-          className="relative h-32 bg-slate-50 rounded-xl overflow-hidden select-none"
+          className="relative h-32 bg-slate-900/50 ring-1 ring-white/10 rounded-xl overflow-hidden select-none"
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         >
           {/* Hour markers */}
-          <div className="absolute inset-x-0 top-0 h-8 flex border-b border-slate-200">
+          <div className="absolute inset-x-0 top-0 h-8 flex border-b border-white/10">
             {HOURS.map(hour => (
               <div
                 key={hour}
-                className="flex-1 border-r border-slate-100 flex items-center justify-center"
+                className="flex-1 border-r border-white/5 flex items-center justify-center"
               >
-                <span className="text-xs text-slate-400 font-medium">
+                <span className="text-xs text-slate-500 font-medium">
                   {hour.toString().padStart(2, '0')}:00
                 </span>
               </div>
@@ -260,7 +312,7 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
             {HOURS.map(hour => (
               <div
                 key={hour}
-                className="absolute top-0 bottom-0 border-r border-slate-100"
+                className="absolute top-0 bottom-0 border-r border-white/5"
                 style={{ left: `${(hour / 24) * 100}%` }}
               />
             ))}
@@ -365,7 +417,7 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
       <div className="grid grid-cols-2 gap-6">
         {/* Sale List */}
         <Card hoverable={false}>
-          <h3 className="text-lg font-semibold text-slate-800 mb-4">Flash Sales</h3>
+          <h3 className="text-lg font-semibold text-white mb-4">Flash Sales</h3>
           <motion.div
             variants={staggerContainer}
             initial="initial"
@@ -379,8 +431,8 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
                 className={cn(
                   'p-4 rounded-xl border-2 cursor-pointer transition-all',
                   selectedSale?.id === sale.id
-                    ? 'border-emerald-500 bg-emerald-50'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-emerald-500 bg-emerald-500/10'
+                    : 'border-white/10 bg-slate-900/50 hover:border-white/20'
                 )}
                 onClick={() => setSelectedSale(sale)}
               >
@@ -395,8 +447,8 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
                       <Zap className="w-5 h-5 text-white" />
                     </div>
                     <div>
-                      <h4 className="font-medium text-slate-800">{sale.title}</h4>
-                      <p className="text-sm text-slate-500">
+                      <h4 className="font-medium text-white">{sale.title}</h4>
+                      <p className="text-sm text-slate-400">
                         {sale.startHour}:00 - {sale.endHour}:00 ({sale.endHour - sale.startHour}h)
                       </p>
                     </div>
@@ -410,7 +462,7 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
                         e.stopPropagation();
                         deleteSale(sale.id);
                       }}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -429,7 +481,7 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
 
         {/* Sale Editor */}
         <Card hoverable={false}>
-          <h3 className="text-lg font-semibold text-slate-800 mb-4">
+          <h3 className="text-lg font-semibold text-white mb-4">
             {selectedSale ? 'Edit Flash Sale' : 'Select a Flash Sale'}
           </h3>
 
@@ -444,20 +496,20 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
               >
                 {/* Title */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-slate-300 mb-1">
                     Sale Title
                   </label>
                   <input
                     type="text"
-                    value={selectedSale.title}
+                    value={selectedSale.title || ''}
                     onChange={(e) => updateSale(selectedSale.id, { title: e.target.value })}
-                    className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    className="w-full px-4 py-2 bg-slate-800/50 text-white border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                   />
                 </div>
 
                 {/* Discount */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="block text-sm font-medium text-slate-300 mb-1">
                     Discount Percentage
                   </label>
                   <div className="flex items-center gap-4">
@@ -465,12 +517,12 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
                       type="range"
                       min="5"
                       max="70"
-                      value={selectedSale.discount}
+                      value={selectedSale.discount || 0}
                       onChange={(e) => updateSale(selectedSale.id, { discount: Number(e.target.value) })}
                       className="flex-1 accent-emerald-500"
                     />
-                    <span className="w-16 text-center font-bold text-emerald-600 text-lg">
-                      {selectedSale.discount}%
+                    <span className="w-16 text-center font-bold text-emerald-500 text-lg">
+                      {selectedSale.discount || 0}%
                     </span>
                   </div>
                 </div>
@@ -478,15 +530,15 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
                 {/* Time Range */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-slate-300 mb-1">
                       Start Time
                     </label>
                     <select
-                      value={selectedSale.startHour}
+                      value={selectedSale.startHour || 0}
                       onChange={(e) => updateSale(selectedSale.id, { startHour: Number(e.target.value) })}
-                      className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-2 bg-slate-800/50 text-white border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     >
-                      {HOURS.filter(h => h < selectedSale.endHour).map((hour) => (
+                      {HOURS.filter(h => h < (selectedSale.endHour || 24)).map((hour) => (
                         <option key={hour} value={hour}>
                           {hour.toString().padStart(2, '0')}:00
                         </option>
@@ -494,15 +546,15 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                    <label className="block text-sm font-medium text-slate-300 mb-1">
                       End Time
                     </label>
                     <select
-                      value={selectedSale.endHour}
+                      value={selectedSale.endHour || 24}
                       onChange={(e) => updateSale(selectedSale.id, { endHour: Number(e.target.value) })}
-                      className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-4 py-2 bg-slate-800/50 text-white border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     >
-                      {HOURS.filter(h => h > selectedSale.startHour).map((hour) => (
+                      {HOURS.filter(h => h > (selectedSale.startHour || 0)).map((hour) => (
                         <option key={hour} value={hour}>
                           {hour.toString().padStart(2, '0')}:00
                         </option>
@@ -513,59 +565,103 @@ export function FlashSaleTimeline({ onUpdate }: FlashSaleTimelineProps) {
 
                 {/* Products */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
                     Products in this Sale
                   </label>
-                  <div className="space-y-2 max-h-40 overflow-y-auto">
-                    {MOCK_PRODUCTS.map((product) => (
-                      <label
-                        key={product.id}
-                        className={cn(
-                          'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all',
-                          selectedSale.products.includes(product.id)
-                            ? 'border-emerald-500 bg-emerald-50'
-                            : 'border-slate-200 hover:border-slate-300'
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedSale.products.includes(product.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              updateSale(selectedSale.id, {
-                                products: [...selectedSale.products, product.id],
-                              });
-                            } else {
-                              updateSale(selectedSale.id, {
-                                products: selectedSale.products.filter(id => id !== product.id),
-                              });
-                            }
-                          }}
-                          className="sr-only"
-                        />
-                        <div
-                          className={cn(
-                            'w-5 h-5 rounded border-2 flex items-center justify-center transition-colors',
-                            selectedSale.products.includes(product.id)
-                              ? 'bg-emerald-500 border-emerald-500'
-                              : 'border-slate-300'
-                          )}
-                        >
-                          {selectedSale.products.includes(product.id) && (
-                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 12 12">
-                              <path d="M10.28 2.28L4 8.56 1.72 6.28a.75.75 0 00-1.06 1.06l3 3a.75.75 0 001.06 0l7-7a.75.75 0 00-1.06-1.06z" />
-                            </svg>
-                          )}
-                        </div>
-                        <div className="flex-1">
-                          <div className="font-medium text-slate-700">{product.name}</div>
-                          <div className="text-sm text-slate-500">
-                            {product.price.toLocaleString('vi-VN')}đ
-                          </div>
-                        </div>
-                      </label>
-                    ))}
+                  <div className="space-y-2 max-h-40 overflow-y-auto pr-2">
+                    {products.length === 0 ? (
+                      <div className="text-sm text-slate-500 py-4 text-center border border-dashed border-white/10 rounded-lg">
+                        Không có sản phẩm nào (No products available).
+                      </div>
+                    ) : (
+                      products.map((product) => {
+                        const safeProducts = selectedSale.products || [];
+                        const isChecked = safeProducts.includes(product.id);
+                        return (
+                          <label
+                            key={product.id}
+                            className={cn(
+                              'flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all',
+                              isChecked
+                                ? 'border-emerald-500 bg-emerald-500/10'
+                                : 'border-white/10 hover:border-white/20'
+                            )}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  updateSale(selectedSale.id, {
+                                    products: [...safeProducts, product.id],
+                                  });
+                                } else {
+                                  updateSale(selectedSale.id, {
+                                    products: safeProducts.filter(id => id !== product.id),
+                                  });
+                                }
+                              }}
+                              className="sr-only"
+                            />
+                            <div
+                              className={cn(
+                                'w-5 h-5 rounded border-2 flex items-center justify-center transition-colors',
+                                isChecked
+                                  ? 'bg-emerald-500 border-emerald-500'
+                                  : 'border-slate-300'
+                              )}
+                            >
+                              {isChecked && (
+                                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 12 12">
+                                  <path d="M10.28 2.28L4 8.56 1.72 6.28a.75.75 0 00-1.06 1.06l3 3a.75.75 0 001.06 0l7-7a.75.75 0 00-1.06-1.06z" />
+                                </svg>
+                              )}
+                            </div>
+                            <div className="flex-1">
+                              <div className="font-medium text-slate-200">{product.name}</div>
+                              <div className="text-sm text-slate-400">
+                                {product.price.toLocaleString('vi-VN')}đ
+                              </div>
+                            </div>
+                          </label>
+                        );
+                      })
+                    )}
                   </div>
+                </div>
+
+                {/* Actions */}
+                <div className="pt-4 border-t border-white/10 flex items-center justify-end gap-3 mt-6">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      // Fetch again to reset if cancelled
+                      fetchCampaigns().then(camps => {
+                        setFlashSales(camps.map(c => {
+                          const start = c.startDate ? new Date(c.startDate) : new Date();
+                          const end = c.endDate ? new Date(c.endDate) : new Date();
+                          return {
+                            id: c.id.toString(),
+                            title: c.title,
+                            discount: c.discount || 0,
+                            startHour: start.getHours(),
+                            endHour: Math.max(start.getHours() + 1, end.getHours()),
+                            products: c.productId ? [c.productId.toString()] : [],
+                            color: c.bannerColor || COLORS[c.id % COLORS.length]
+                          };
+                        }));
+                      }).catch(console.error);
+                      setSelectedSale(null);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={handleSaveSale}
+                  >
+                    Save Changes
+                  </Button>
                 </div>
               </motion.div>
             ) : (

@@ -1,9 +1,10 @@
 // app/admin/layout.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuthStore } from '@/store/auth-store';
 import {
   LayoutDashboard,
   Warehouse,
@@ -24,27 +25,33 @@ import GlobalSearch from '@/components/layout/GlobalSearch';
 const sidebarLinks = [
   {
     href: '/admin/dashboard',
-    label: 'Dashboard',
+    label: 'Tổng quan',
     icon: LayoutDashboard,
-    description: 'Overview & Analytics',
+    description: 'Thống kê & Phân tích',
   },
   {
     href: '/admin/inventory',
-    label: 'Inventory',
+    label: 'Kho hàng',
     icon: Warehouse,
-    description: 'Batch & Expiry Tracking',
+    description: 'Quản lý lô & Hạn sử dụng',
+  },
+  {
+    href: '/admin/products',
+    label: 'Sản phẩm',
+    icon: ShoppingCart,
+    description: 'Quản lý sản phẩm',
   },
   {
     href: '/admin/marketing',
     label: 'Marketing',
     icon: Megaphone,
-    description: 'Flash Sales & Banners',
+    description: 'Quản lý chiến dịch',
   },
   {
     href: '/admin/orders',
-    label: 'Orders',
+    label: 'Đơn hàng',
     icon: ShoppingCart,
-    description: 'Order Management',
+    description: 'Quản lý đơn hàng',
   },
   {
     href: '/admin/users',
@@ -61,7 +68,31 @@ export default function AdminPanelLayout({
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [hoveredLink, setHoveredLink] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout, fetchMe } = useAuthStore();
+  
+  useEffect(() => {
+    setMounted(true);
+    if (!user) {
+      // Nếu user bị null do lỗi hydrate hoặc mất localStorage, thử gọi lại API lấy thông tin từ token/cookie
+      fetchMe().catch(console.error);
+    }
+  }, [user, fetchMe]);
+
+  // Bảo mật Frontend: Đá văng người dùng thường (không phải ADMIN) về trang chủ
+  useEffect(() => {
+    if (mounted && user && pathname !== '/admin/login') {
+      if (user.role !== 'ROLE_ADMIN') {
+        router.push('/');
+      }
+    }
+  }, [mounted, user, pathname, router]);
+
+  const userName = (mounted && user) ? user.fullName : 'Khách';
+  const roleName = (mounted && user) ? (user.role === 'ROLE_ADMIN' ? 'Super Administrator' : 'Người dùng') : 'Người dùng';
+  const avatarText = userName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'U';
 
   // Don't render admin shell on login page
   if (pathname === '/admin/login') {
@@ -115,7 +146,7 @@ export default function AdminPanelLayout({
                 NutraWell
               </h2>
               <p className="text-[10px] text-emerald-400/80 font-semibold uppercase tracking-widest">
-                Admin Panel
+                Bảng Quản Trị
               </p>
             </div>
           </Link>
@@ -202,10 +233,10 @@ export default function AdminPanelLayout({
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">
-                Dr. Admin
+                {userName}
               </p>
               <p className="truncate text-[11px] text-emerald-400/70 font-medium">
-                Super Administrator
+                {roleName}
               </p>
             </div>
           </div>
@@ -227,28 +258,19 @@ export default function AdminPanelLayout({
                   collapsed ? 'opacity-0 w-0' : 'opacity-100 w-auto'
                 )}
               >
-                Back to Store
+                Về cửa hàng
               </span>
             </div>
           </Link>
-          <Link href="/admin/login">
-            <div
-              className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-400/80 hover:bg-red-500/10 hover:text-red-300 transition-all overflow-hidden whitespace-nowrap',
-                !collapsed && 'hover:translate-x-0.5 active:scale-[0.98]'
-              )}
-            >
-              <LogOut className="h-5 w-5 shrink-0" />
-              <span
-                className={cn(
-                  'font-medium text-sm transition-all duration-300',
-                  collapsed ? 'opacity-0 w-0' : 'opacity-100 w-auto'
-                )}
-              >
-                Sign Out
-              </span>
-            </div>
-          </Link>
+          <button onClick={() => { logout(); window.location.href = '/admin/login'; }} className={cn(
+                'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-all overflow-hidden whitespace-nowrap',
+                !collapsed && 'active:scale-[0.98]'
+              )}>
+                <LogOut className="h-5 w-5 shrink-0" />
+                <span className={cn('text-sm font-medium transition-opacity duration-300', collapsed && 'opacity-0')}>
+                  Đăng xuất
+                </span>
+              </button>
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 mt-1 rounded-xl text-slate-500 hover:bg-white/[0.04] hover:text-white transition-all border border-white/[0.06] hover:border-emerald-500/20 active:scale-[0.98]"
@@ -258,7 +280,7 @@ export default function AdminPanelLayout({
             ) : (
               <>
                 <ChevronLeft className="h-4 w-4 text-emerald-500/70" />
-                <span className="text-xs font-medium">Collapse</span>
+                <span className="text-xs font-medium">Thu gọn</span>
               </>
             )}
           </button>
@@ -285,13 +307,13 @@ export default function AdminPanelLayout({
           <div className="w-px h-8 bg-white/[0.08]" />
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <span className="text-xs font-bold text-white">DA</span>
+              <span className="text-xs font-bold text-white">{avatarText}</span>
             </div>
             <div className="hidden sm:block">
               <p className="text-sm font-semibold text-white leading-none">
-                Dr. Admin
+                {userName}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Online</p>
+              <p className="text-[11px] text-emerald-400 mt-0.5">Đang hoạt động</p>
             </div>
           </div>
         </div>

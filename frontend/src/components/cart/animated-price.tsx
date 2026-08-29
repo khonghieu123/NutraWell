@@ -13,8 +13,8 @@ interface AnimatedPriceProps {
 export function AnimatedPrice({
   value,
   className = '',
-  prefix = '$',
-  decimals = 2,
+  prefix = '',
+  decimals: _decimals = 0,
 }: AnimatedPriceProps) {
   const springValue = useSpring(value, {
     stiffness: 100,
@@ -23,7 +23,7 @@ export function AnimatedPrice({
   });
 
   const display = useTransform(springValue, (latest) =>
-    latest.toFixed(decimals)
+    new Intl.NumberFormat('vi-VN').format(Math.round(latest))
   );
 
   const prevValue = useRef(value);
@@ -44,6 +44,7 @@ export function AnimatedPrice({
     >
       {prefix}
       <motion.span>{display}</motion.span>
+      <span className="ml-0.5">đ</span>
     </motion.span>
   );
 }

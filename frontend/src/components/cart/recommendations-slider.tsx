@@ -4,7 +4,10 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import { motion, useMotionValue, useSpring, PanInfo } from 'framer-motion';
 import { ShoppingCart, ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
+import { useRouter, usePathname } from 'next/navigation';
 import { useCartStore } from '@/store/cart-store';
+import { useAuthStore } from '@/store/auth-store';
+import { isUserLoggedIn } from '@/lib/auth-api';
 import { formatVND } from '@/lib/utils';
 
 interface RecommendedProduct {
@@ -27,6 +30,9 @@ export function RecommendationsSlider({ products }: RecommendationsSliderProps) 
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const router = useRouter();
+  const pathname = usePathname();
+  const { isAuthenticated: _isAuthenticated } = useAuthStore();
   const { addItem } = useCartStore();
 
   const x = useMotionValue(0);
@@ -76,6 +82,11 @@ export function RecommendationsSlider({ products }: RecommendationsSliderProps) 
   };
 
   const handleAddToCart = (product: RecommendedProduct) => {
+    if (!isUserLoggedIn()) {
+      router.push(`/auth/login?returnUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    
     addItem({
       id: product.id,
       productId: product.productId,

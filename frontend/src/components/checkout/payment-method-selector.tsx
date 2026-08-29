@@ -19,28 +19,22 @@ interface PaymentMethodSelectorProps {
 
 const paymentOptions: PaymentOption[] = [
   {
-    id: 'card',
-    name: 'Credit Card',
-    description: 'Visa, Mastercard, Amex',
-    icon: CreditCard,
-  },
-  {
-    id: 'bank',
-    name: 'Bank Transfer',
-    description: 'Direct bank payment',
-    icon: Building2,
+    id: 'wallet',
+    name: 'Thanh toán tiền mặt',
+    description: 'Thanh toán khi nhận hàng (COD)',
+    icon: Wallet,
   },
   {
     id: 'mobile',
-    name: 'Mobile Pay',
-    description: 'Apple Pay, Google Pay',
+    name: 'Thanh toán VNPay',
+    description: 'Quét mã QR, Thẻ ATM, Thẻ tín dụng',
     icon: Smartphone,
   },
   {
-    id: 'wallet',
-    name: 'Digital Wallet',
-    description: 'PayPal, Venmo',
-    icon: Wallet,
+    id: 'bank',
+    name: 'Chuyển khoản',
+    description: 'Chuyển khoản ngân hàng trực tiếp',
+    icon: Building2,
   },
 ];
 
@@ -59,8 +53,8 @@ export function PaymentMethodSelector({ selected, onSelect }: PaymentMethodSelec
             className={`
               relative p-6 rounded-2xl border-2 text-left transition-colors
               ${isSelected
-                ? 'border-primary bg-primary/5'
-                : 'border-gray-200 bg-white hover:border-gray-300'
+                ? 'border-emerald-500 bg-emerald-50/50'
+                : 'border-gray-200 bg-white hover:border-emerald-300'
               }
             `}
             initial={{ opacity: 0, y: 20 }}
@@ -79,7 +73,7 @@ export function PaymentMethodSelector({ selected, onSelect }: PaymentMethodSelec
           >
             {/* Glow effect for active card */}
             <motion.div
-              className="absolute inset-0 rounded-2xl bg-primary/20 blur-xl"
+              className="absolute inset-0 rounded-2xl bg-emerald-500/10 blur-xl"
               initial={{ opacity: 0 }}
               animate={{ opacity: isSelected ? 1 : 0 }}
               transition={{ duration: 0.3 }}
@@ -92,7 +86,7 @@ export function PaymentMethodSelector({ selected, onSelect }: PaymentMethodSelec
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 style={{
-                  background: 'linear-gradient(90deg, transparent, rgba(var(--primary-rgb), 0.3), transparent)',
+                  background: 'linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.2), transparent)',
                   backgroundSize: '200% 100%',
                 }}
                 transition={{
@@ -110,7 +104,7 @@ export function PaymentMethodSelector({ selected, onSelect }: PaymentMethodSelec
               <motion.div
                 className={`
                   w-12 h-12 rounded-xl flex items-center justify-center mb-4
-                  ${isSelected ? 'bg-primary' : 'bg-gray-100'}
+                  ${isSelected ? 'bg-emerald-500' : 'bg-gray-100'}
                 `}
                 animate={{
                   scale: isSelected ? [1, 1.1, 1] : 1,
@@ -124,7 +118,7 @@ export function PaymentMethodSelector({ selected, onSelect }: PaymentMethodSelec
               </motion.div>
 
               <motion.h3
-                className={`font-semibold ${isSelected ? 'text-primary' : 'text-gray-900'}`}
+                className={`font-semibold ${isSelected ? 'text-emerald-700' : 'text-gray-900'}`}
                 animate={{ scale: isSelected ? 1.02 : 1 }}
               >
                 {option.name}
@@ -136,8 +130,8 @@ export function PaymentMethodSelector({ selected, onSelect }: PaymentMethodSelec
             <motion.div
               className="absolute top-4 right-4 w-6 h-6 rounded-full border-2 flex items-center justify-center"
               animate={{
-                borderColor: isSelected ? 'var(--color-primary)' : '#E5E7EB',
-                backgroundColor: isSelected ? 'var(--color-primary)' : 'transparent',
+                borderColor: isSelected ? '#10b981' : '#E5E7EB',
+                backgroundColor: isSelected ? '#10b981' : 'transparent',
               }}
             >
               <motion.div

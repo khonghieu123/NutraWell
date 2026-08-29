@@ -52,6 +52,7 @@ interface PageResponse<T> {
 const navLinks = [
   { href: '/', label: 'Trang Chủ' },
   { href: '/products', label: 'Sản Phẩm' },
+  { href: '/chat', label: 'Tư Vấn Dược Sĩ AI' },
   { href: '/health-profile', label: 'Hồ Sơ Sức Khỏe AI' },
   { href: '/orders', label: 'Đơn Hàng Của Tôi' },
 ];
@@ -267,6 +268,12 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { items } = useCartStore();
   const { user, isAuthenticated, logout } = useAuthStore();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const cartItemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   // Search hook
@@ -318,7 +325,9 @@ export function Header() {
 
   const handleSelectResult = () => {
     setIsSearchFocused(false);
-    clearSearch();
+    setTimeout(() => {
+      clearSearch();
+    }, 150);
   };
 
   const handleViewAll = () => {
@@ -467,7 +476,7 @@ export function Header() {
               </Link>
 
               {/* User Account */}
-              {isAuthenticated && user ? (
+              {mounted && isAuthenticated && user ? (
                 <div className="relative group">
                   <button className="flex items-center gap-2 rounded-lg text-gray-700 hover:text-emerald-700 transition-all active:scale-95 duration-200">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center text-sm font-bold shadow-sm">
@@ -488,7 +497,7 @@ export function Header() {
                       Hồ Sơ Sức Khỏe
                     </Link>
                     {(user.role === 'admin' || user.role === 'ROLE_ADMIN') && (
-                      <Link href="/dashboard" className="flex items-center gap-2 px-4 py-2.5 text-sm text-emerald-600 font-semibold hover:bg-emerald-50 transition-colors">
+                      <Link href="/admin/dashboard" className="flex items-center gap-2 px-4 py-2.5 text-sm text-emerald-600 font-semibold hover:bg-emerald-50 transition-colors">
                         Quản Trị
                       </Link>
                     )}
@@ -602,7 +611,7 @@ export function Header() {
               );
             })}
             <div className="pt-3 border-t border-gray-100">
-              {isAuthenticated && user ? (
+              {mounted && isAuthenticated && user ? (
                 <button
                   onClick={() => {
                     logout();

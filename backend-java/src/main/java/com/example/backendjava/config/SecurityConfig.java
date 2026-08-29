@@ -164,7 +164,9 @@ public class SecurityConfig {
                 // Các thao tác giỏ hàng và đơn hàng yêu cầu người dùng phải đăng nhập,
                 // nhưng bất kỳ vai trò nào (USER hoặc ADMIN) đều có thể truy cập chúng.
                 .requestMatchers("/api/v1/cart/**").authenticated()
+                .requestMatchers("/api/cart/**").authenticated()
                 .requestMatchers("/api/v1/orders/**").authenticated()
+                .requestMatchers("/api/orders/**").authenticated()
                 .requestMatchers("/api/users/**").authenticated()
 
                 // ═══ QUY TẮC DỰ PHÒNG (FALLBACK RULE) ═════════════════════════════════════════

@@ -14,6 +14,12 @@ public class AdminDashboardStatsDTO {
     private long highRiskLots;      // lots expiring in < 90 days
     private long totalLots;
 
-    // Revenue placeholder (would come from real orders table)
+    // Revenue from orders
     private double estimatedRevenue;
+
+    // Order breakdown by status
+    private long pendingOrders;
+    private long processingOrders;
+    private long shippedOrders;
+    private long deliveredOrders;
 }

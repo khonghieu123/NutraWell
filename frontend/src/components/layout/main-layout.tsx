@@ -12,7 +12,7 @@ interface MainLayoutProps {
  * Sử dụng StoreHeader (Server Component) để đọc session từ HTTP-Only Cookie,
  * đảm bảo trạng thái đăng nhập luôn đồng bộ chính xác.
  */
-export async function MainLayout({
+export function MainLayout({
   children,
   hideHeader = false,
   hideFooter = false,

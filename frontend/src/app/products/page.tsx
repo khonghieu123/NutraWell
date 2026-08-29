@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, Suspense } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, ShoppingCart } from 'lucide-react';
@@ -13,14 +14,22 @@ import { EmptyState } from '@/components/products/empty-state';
 import { useProductFilters } from '@/hooks/use-product-filters';
 import { MainLayout } from '@/components/layout';
 import { useCartStore } from '@/store/cart-store';
+import { useAuthStore } from '@/store/auth-store';
 import { fetchAllProducts, fetchCategories, fetchPriceRange } from '@/lib/product-api';
+import { isUserLoggedIn } from '@/lib/auth-api';
 import type { FilterOptions } from '@/types/filter';
 import type { Product } from '@/types/product';
 
-export default function ProductsPage() {
+function ProductsPageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchKeyword = searchParams.get('search')?.toLowerCase() || '';
+  const { isAuthenticated: _isAuthenticated } = useAuthStore();
   const {
     selectedCategories,
     inStock,
+    priceRange: activePriceRange,
     sortBy,
     currentPage,
     itemsPerPage,
@@ -66,6 +75,15 @@ export default function ProductsPage() {
   const filteredProducts = useMemo(() => {
     let filtered = products;
 
+    // Search Keyword filter
+    if (searchKeyword) {
+      filtered = filtered.filter(p => 
+        p.name.toLowerCase().includes(searchKeyword) ||
+        (p.description && p.description.toLowerCase().includes(searchKeyword)) ||
+        (p.categoryName && p.categoryName.toLowerCase().includes(searchKeyword))
+      );
+    }
+
     // Category filter
     if (selectedCategories.length > 0) {
       filtered = filtered.filter((p) => p.categoryId != null && selectedCategories.includes(p.categoryId));
@@ -74,6 +92,13 @@ export default function ProductsPage() {
     // In stock filter
     if (inStock) {
       filtered = filtered.filter((p) => p.stock > 0);
+    }
+
+    // Price range filter
+    if (activePriceRange && (activePriceRange[0] !== 0 || activePriceRange[1] !== 10000000)) {
+      filtered = filtered.filter((p) => {
+        return p.price >= activePriceRange[0] && p.price <= activePriceRange[1];
+      });
     }
 
     // Sort
@@ -93,7 +118,7 @@ export default function ProductsPage() {
     });
 
     return filtered;
-  }, [products, selectedCategories, inStock, sortBy]);
+  }, [products, selectedCategories, inStock, activePriceRange, sortBy, searchKeyword]);
 
   // Pagination
   const totalProducts = filteredProducts.length;
@@ -103,6 +128,11 @@ export default function ProductsPage() {
   const paginatedProducts = filteredProducts.slice(startIndex, endIndex);
 
   const handleAddToCart = (product: Product) => {
+    if (!isUserLoggedIn()) {
+      router.push(`/auth/login?returnUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    
     addItem({
       id: String(product.id),
       productId: String(product.id),
@@ -115,12 +145,70 @@ export default function ProductsPage() {
     setTimeout(() => setToastProduct(null), 2500);
   };
 
+  const handleBuyNow = (product: Product) => {
+    if (!isUserLoggedIn()) {
+      router.push(`/auth/login?returnUrl=${encodeURIComponent('/checkout')}`);
+      return;
+    }
+    
+    addItem({
+      id: String(product.id),
+      productId: String(product.id),
+      name: product.name,
+      price: product.price,
+      image: product.thumbnailUrl || '',
+      quantity: 1,
+    });
+    router.push('/checkout');
+  };
+
   return (
     <MainLayout>
-      <div className="min-h-screen bg-transparent">
+      <div className="min-h-screen bg-slate-50/50">
+
+        {/* Hero Banner Section */}
+        <div className="relative bg-emerald-900 overflow-hidden">
+          {/* Background Elements */}
+          <div className="absolute inset-0">
+            <div className="absolute inset-0 bg-[url('/noise.png')] opacity-20 mix-blend-overlay"></div>
+            <div className="absolute -top-40 -right-40 w-[600px] h-[600px] bg-teal-500/30 rounded-full blur-[100px] pointer-events-none"></div>
+            <div className="absolute -bottom-40 -left-40 w-[600px] h-[600px] bg-emerald-500/20 rounded-full blur-[100px] pointer-events-none"></div>
+          </div>
+
+          <div className="container mx-auto px-4 py-16 md:py-24 relative z-10 flex flex-col items-center justify-center text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="w-full max-w-4xl text-white space-y-6"
+            >
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight drop-shadow-sm">
+                Giải Pháp Y Tế <span className="text-emerald-300 drop-shadow-md">Thông Minh & Chuyên Sâu</span>
+              </h1>
+              <p className="text-lg md:text-xl text-emerald-100/90 leading-relaxed max-w-3xl mx-auto">
+                Khám phá hệ sinh thái sản phẩm y khoa và thực phẩm chức năng cao cấp. Được phân loại khoa học và kiểm định nghiêm ngặt để bảo vệ sức khỏe toàn diện cho gia đình bạn.
+              </p>
+            </motion.div>
+          </div>
+
+          {/* Decorative Divider */}
+          <div className="absolute bottom-0 w-full">
+            <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto text-slate-50/50">
+              <path d="M0,80 L1440,80 L1440,40 C1440,40 1080,0 720,0 C360,0 0,40 0,40 L0,80 Z" fill="currentColor"/>
+            </svg>
+          </div>
+        </div>
 
         {/* Main Content */}
         <section className="container mx-auto px-4 py-8">
+          {searchKeyword && (
+            <div className="mb-6">
+              <h2 className="text-xl font-bold text-slate-800">
+                Kết quả tìm kiếm cho: <span className="text-emerald-600">"{searchParams.get('search')}"</span>
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">Tìm thấy {filteredProducts.length} sản phẩm</p>
+            </div>
+          )}
           <div className="flex gap-8">
             {/* Desktop Filter Sidebar */}
             <FilterSidebar filterOptions={filterOptions} />
@@ -142,6 +230,7 @@ export default function ProductsPage() {
                 <ProductGrid
                   products={paginatedProducts}
                   onAddToCart={handleAddToCart}
+                  onBuyNow={handleBuyNow}
                 />
               ) : (
                 <EmptyState
@@ -200,5 +289,22 @@ export default function ProductsPage() {
         )}
       </AnimatePresence>
     </MainLayout>
+  );
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={
+      <MainLayout>
+        <div className="min-h-screen bg-transparent flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <p className="text-emerald-700 font-medium">Đang tải danh sách sản phẩm...</p>
+          </div>
+        </div>
+      </MainLayout>
+    }>
+      <ProductsPageContent />
+    </Suspense>
   );
 }

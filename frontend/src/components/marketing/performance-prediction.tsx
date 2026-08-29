@@ -142,13 +142,13 @@ export function PerformancePrediction() {
               <Sparkles className="w-7 h-7 text-white" />
             </motion.div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800">AI Performance Prediction</h3>
-              <p className="text-slate-500">
+              <h3 className="text-xl font-bold text-white">AI Performance Prediction</h3>
+              <p className="text-slate-400">
                 Machine learning forecast based on historical data and market trends
               </p>
             </div>
           </div>
-          <div className="flex bg-slate-100 rounded-lg p-1">
+          <div className="flex bg-slate-800/50 border border-white/10 rounded-lg p-1">
             {(['week', 'month', 'quarter'] as const).map((tf) => (
               <button
                 key={tf}
@@ -156,8 +156,8 @@ export function PerformancePrediction() {
                 className={cn(
                   'px-4 py-2 rounded-md text-sm font-medium transition-all',
                   selectedTimeframe === tf
-                    ? 'bg-white text-emerald-600 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'bg-slate-700 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
                 )}
               >
                 {tf.charAt(0).toUpperCase() + tf.slice(1)}
@@ -183,16 +183,16 @@ export function PerformancePrediction() {
                 <div className="flex items-start justify-between mb-4">
                   <div className={cn(
                     'w-10 h-10 rounded-xl flex items-center justify-center',
-                    metric.color === 'emerald' && 'bg-emerald-100 text-emerald-600',
-                    metric.color === 'blue' && 'bg-blue-100 text-blue-600',
-                    metric.color === 'purple' && 'bg-purple-100 text-purple-600',
-                    metric.color === 'amber' && 'bg-amber-100 text-amber-600'
+                    metric.color === 'emerald' && 'bg-emerald-500/10 text-emerald-400',
+                    metric.color === 'blue' && 'bg-blue-500/10 text-blue-400',
+                    metric.color === 'purple' && 'bg-purple-500/10 text-purple-400',
+                    metric.color === 'amber' && 'bg-amber-500/10 text-amber-400'
                   )}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className={cn(
                     'flex items-center gap-1 text-sm font-medium',
-                    isUp ? 'text-emerald-600' : 'text-red-500'
+                    isUp ? 'text-emerald-400' : 'text-red-400'
                   )}>
                     {isUp ? (
                       <ArrowUpRight className="w-4 h-4" />
@@ -202,8 +202,8 @@ export function PerformancePrediction() {
                     {metric.change}
                   </div>
                 </div>
-                <div className="text-2xl font-bold text-slate-800 mb-1">{metric.value}</div>
-                <div className="text-sm text-slate-500">{metric.label}</div>
+                <div className="text-2xl font-bold text-white mb-1">{metric.value}</div>
+                <div className="text-sm text-slate-400">{metric.label}</div>
 
                 {/* Decoration */}
                 <div className={cn(
@@ -224,17 +224,17 @@ export function PerformancePrediction() {
         <Card hoverable={false} className="col-span-2">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h4 className="text-lg font-semibold text-slate-800">Revenue Prediction</h4>
-              <p className="text-sm text-slate-500">Actual vs AI Predicted Revenue</p>
+              <h4 className="text-lg font-semibold text-white">Revenue Prediction</h4>
+              <p className="text-sm text-slate-400">Actual vs AI Predicted Revenue</p>
             </div>
             <div className="flex items-center gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                <span className="text-slate-600">Actual</span>
+                <span className="text-slate-300">Actual</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-blue-500" />
-                <span className="text-slate-600">Predicted</span>
+                <span className="text-slate-300">Predicted</span>
               </div>
             </div>
           </div>
@@ -252,15 +252,15 @@ export function PerformancePrediction() {
                     <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                 <XAxis dataKey="date" stroke="#94a3b8" />
                 <YAxis stroke="#94a3b8" tickFormatter={formatCurrency} />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (
-                        <div className="bg-white p-3 rounded-lg shadow-lg border border-slate-200">
-                          <p className="font-medium text-slate-800 mb-2">{label}</p>
+                        <div className="bg-slate-800 p-3 rounded-lg shadow-lg border border-white/10 text-white">
+                          <p className="font-medium text-white mb-2">{label}</p>
                           {payload.map((entry, index) => (
                             <p
                               key={index}
@@ -299,26 +299,26 @@ export function PerformancePrediction() {
           </div>
 
           {/* Summary */}
-          <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-3 gap-4">
+          <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-3 gap-4">
             <div className="text-center">
-              <div className="text-sm text-slate-500 mb-1">Actual (to date)</div>
-              <div className="text-xl font-bold text-emerald-600">{formatCurrency(actualTotal)}</div>
+              <div className="text-sm text-slate-400 mb-1">Actual (to date)</div>
+              <div className="text-xl font-bold text-emerald-400">{formatCurrency(actualTotal)}</div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-slate-500 mb-1">Predicted Total</div>
-              <div className="text-xl font-bold text-blue-600">{formatCurrency(predictedTotal)}</div>
+              <div className="text-sm text-slate-400 mb-1">Predicted Total</div>
+              <div className="text-xl font-bold text-blue-400">{formatCurrency(predictedTotal)}</div>
             </div>
             <div className="text-center">
-              <div className="text-sm text-slate-500 mb-1">AI Confidence</div>
-              <div className="text-xl font-bold text-purple-600">94.2%</div>
+              <div className="text-sm text-slate-400 mb-1">AI Confidence</div>
+              <div className="text-xl font-bold text-purple-400">94.2%</div>
             </div>
           </div>
         </Card>
 
         {/* Audience Distribution */}
         <Card hoverable={false}>
-          <h4 className="text-lg font-semibold text-slate-800 mb-2">Audience Distribution</h4>
-          <p className="text-sm text-slate-500 mb-4">Predicted customer segments</p>
+          <h4 className="text-lg font-semibold text-white mb-2">Audience Distribution</h4>
+          <p className="text-sm text-slate-400 mb-4">Predicted customer segments</p>
 
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
@@ -341,9 +341,9 @@ export function PerformancePrediction() {
                     if (active && payload && payload.length) {
                       const data = payload[0].payload;
                       return (
-                        <div className="bg-white p-3 rounded-lg shadow-lg border border-slate-200">
-                          <p className="font-medium text-slate-800">{data.name}</p>
-                          <p className="text-sm text-slate-600">{data.value}%</p>
+                        <div className="bg-slate-800 p-3 rounded-lg shadow-lg border border-white/10 text-white">
+                          <p className="font-medium text-white">{data.name}</p>
+                          <p className="text-sm text-slate-300">{data.value}%</p>
                         </div>
                       );
                     }
@@ -362,9 +362,9 @@ export function PerformancePrediction() {
                     className="w-3 h-3 rounded-full"
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-sm text-slate-600">{item.name}</span>
+                  <span className="text-sm text-slate-300">{item.name}</span>
                 </div>
-                <span className="text-sm font-medium text-slate-800">{item.value}%</span>
+                <span className="text-sm font-medium text-white">{item.value}%</span>
               </div>
             ))}
           </div>
@@ -377,8 +377,8 @@ export function PerformancePrediction() {
         <Card hoverable={false}>
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h4 className="text-lg font-semibold text-slate-800">Hourly Revenue Prediction</h4>
-              <p className="text-sm text-slate-500">Expected revenue distribution by hour</p>
+              <h4 className="text-lg font-semibold text-white">Hourly Revenue Prediction</h4>
+              <p className="text-sm text-slate-400">Expected revenue distribution by hour</p>
             </div>
           </div>
 
@@ -391,16 +391,16 @@ export function PerformancePrediction() {
                     <stop offset="100%" stopColor="#059669" />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
                 <XAxis dataKey="hour" stroke="#94a3b8" />
                 <YAxis stroke="#94a3b8" tickFormatter={formatCurrency} />
                 <Tooltip
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (
-                        <div className="bg-white p-3 rounded-lg shadow-lg border border-slate-200">
-                          <p className="font-medium text-slate-800">{label}</p>
-                          <p className="text-sm text-emerald-600">
+                        <div className="bg-slate-800 p-3 rounded-lg shadow-lg border border-white/10 text-white">
+                          <p className="font-medium text-white">{label}</p>
+                          <p className="text-sm text-emerald-400">
                             {formatCurrency(payload[0].value as number)}
                           </p>
                         </div>
@@ -423,8 +423,8 @@ export function PerformancePrediction() {
         <Card hoverable={false}>
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h4 className="text-lg font-semibold text-slate-800">Campaign ROI Comparison</h4>
-              <p className="text-sm text-slate-500">Predicted performance by campaign type</p>
+              <h4 className="text-lg font-semibold text-white">Campaign ROI Comparison</h4>
+              <p className="text-sm text-slate-400">Predicted performance by campaign type</p>
             </div>
           </div>
 
@@ -435,27 +435,27 @@ export function PerformancePrediction() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="p-4 bg-slate-50 rounded-xl"
+                className="p-4 bg-slate-900/50 border border-white/5 rounded-xl"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-medium text-slate-800">{campaign.name}</span>
+                  <span className="font-medium text-white">{campaign.name}</span>
                   <div className="flex items-center gap-3">
-                    <span className="text-sm text-slate-500">
+                    <span className="text-sm text-slate-400">
                       {formatCurrency(campaign.revenue)}
                     </span>
                     <span className={cn(
                       'px-2 py-1 rounded-lg text-xs font-medium',
                       campaign.roi >= 300
-                        ? 'bg-emerald-100 text-emerald-600'
+                        ? 'bg-emerald-500/10 text-emerald-400'
                         : campaign.roi >= 200
-                        ? 'bg-amber-100 text-amber-600'
-                        : 'bg-slate-100 text-slate-600'
+                        ? 'bg-amber-500/10 text-amber-400'
+                        : 'bg-slate-800 text-slate-400'
                     )}>
                       ROI: {campaign.roi}%
                     </span>
                   </div>
                 </div>
-                <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
                   <motion.div
                     className={cn(
                       'h-full rounded-full',
@@ -474,10 +474,10 @@ export function PerformancePrediction() {
             ))}
           </div>
 
-          <div className="mt-4 pt-4 border-t border-slate-100">
+          <div className="mt-4 pt-4 border-t border-white/10">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-500">Best performing campaign</span>
-              <span className="font-semibold text-emerald-600">VIP Special (420% ROI)</span>
+              <span className="text-slate-400">Best performing campaign</span>
+              <span className="font-semibold text-emerald-400">VIP Special (420% ROI)</span>
             </div>
           </div>
         </Card>

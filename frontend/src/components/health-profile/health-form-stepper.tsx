@@ -22,28 +22,32 @@ interface HealthFormStepperProps {
   onComplete: (data: FormData) => void;
 }
 
+// Translate step titles to Vietnamese
 const steps = [
-  { id: 1, title: 'Personal Info', icon: User },
-  { id: 2, title: 'Body Metrics', icon: Heart },
-  { id: 3, title: 'Lifestyle', icon: Activity },
-  { id: 4, title: 'Goals', icon: Apple },
+  { id: 1, title: 'Thông tin cá nhân', icon: User },
+  { id: 2, title: 'Chỉ số cơ thể', icon: Heart },
+  { id: 3, title: 'Lối sống', icon: Activity },
+  { id: 4, title: 'Mục tiêu', icon: Apple },
 ];
 
+// Translate activity levels and descriptions to Vietnamese
 const activityLevels = [
-  { value: 'sedentary', label: 'Sedentary', desc: 'Little or no exercise' },
-  { value: 'light', label: 'Lightly Active', desc: '1-3 days/week' },
-  { value: 'moderate', label: 'Moderately Active', desc: '3-5 days/week' },
-  { value: 'very', label: 'Very Active', desc: '6-7 days/week' },
+  { value: 'sedentary', label: 'Ít vận động', desc: 'Hầu như không tập thể dục' },
+  { value: 'light', label: 'Vận động nhẹ', desc: 'Tập thể dục từ 1 - 3 ngày/tuần' },
+  { value: 'moderate', label: 'Vận động vừa phải', desc: 'Tập thể dục từ 3 - 5 ngày/tuần' },
+  { value: 'very', label: 'Vận động nhiều', desc: 'Tập thể dục thể thao hàng ngày từ 6 - 7 ngày/tuần' },
 ];
 
+// Translate diet types to Vietnamese
 const dietTypes = [
-  { value: 'omnivore', label: 'Omnivore' },
-  { value: 'vegetarian', label: 'Vegetarian' },
-  { value: 'vegan', label: 'Vegan' },
-  { value: 'keto', label: 'Keto' },
-  { value: 'paleo', label: 'Paleo' },
+  { value: 'omnivore', label: 'Ăn thông thường (Ăn tạp)' },
+  { value: 'vegetarian', label: 'Ăn chay' },
+  { value: 'vegan', label: 'Ăn thuần chay' },
+  { value: 'keto', label: 'Chế độ Keto' },
+  { value: 'paleo', label: 'Chế độ Paleo' },
 ];
 
+// Health goal options
 const healthGoalOptions = [
   'Lose Weight',
   'Build Muscle',
@@ -211,22 +215,22 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
           >
             {currentStep === 1 && (
               <>
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Tell us about yourself</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-6">Giới thiệu về bản thân bạn</h3>
                 <Input
-                  label="Full Name"
-                  placeholder="Enter your name"
+                  label="Họ và Tên"
+                  placeholder="Nhập họ và tên của bạn"
                   value={formData.name}
                   onChange={(e) => updateField('name', e.target.value)}
                 />
                 <Input
-                  label="Age"
+                  label="Tuổi"
                   type="number"
-                  placeholder="Enter your age"
+                  placeholder="Nhập tuổi của bạn"
                   value={formData.age}
                   onChange={(e) => updateField('age', e.target.value)}
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">Gender</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">Giới tính</label>
                   <div className="flex gap-3">
                     {['Male', 'Female', 'Other'].map((gender) => (
                       <motion.button
@@ -241,7 +245,7 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                         }`}
                       >
-                        {gender}
+                        {gender === 'Male' ? 'Nam' : gender === 'Female' ? 'Nữ' : 'Khác'}
                       </motion.button>
                     ))}
                   </div>
@@ -251,17 +255,17 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
 
             {currentStep === 2 && (
               <>
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Body Metrics</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-6">Chỉ số cơ thể</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <Input
-                    label="Height (cm)"
+                    label="Chiều cao (cm)"
                     type="number"
                     placeholder="170"
                     value={formData.height}
                     onChange={(e) => updateField('height', e.target.value)}
                   />
                   <Input
-                    label="Weight (kg)"
+                    label="Cân nặng (kg)"
                     type="number"
                     placeholder="70"
                     value={formData.weight}
@@ -270,7 +274,7 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-3">
-                    Activity Level
+                    Mức độ hoạt động thể chất
                   </label>
                   <div className="space-y-2">
                     {activityLevels.map((level, index) => (
@@ -311,16 +315,16 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
 
             {currentStep === 3 && (
               <>
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Your Lifestyle</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-6">Lối sống của bạn</h3>
                 <Input
-                  label="Average Sleep (hours/night)"
+                  label="Thời gian ngủ trung bình (giờ/đêm)"
                   type="number"
                   placeholder="8"
                   value={formData.sleepHours}
                   onChange={(e) => updateField('sleepHours', e.target.value)}
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">Diet Type</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">Chế độ ăn uống</label>
                   <div className="flex flex-wrap gap-2">
                     {dietTypes.map((diet, index) => (
                       <motion.button
@@ -348,8 +352,8 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
 
             {currentStep === 4 && (
               <>
-                <h3 className="text-xl font-bold text-gray-900 mb-6">Health Goals</h3>
-                <p className="text-gray-500 mb-4">Select all that apply to you</p>
+                <h3 className="text-xl font-bold text-gray-900 mb-6">Mục tiêu sức khỏe</h3>
+                <p className="text-gray-500 mb-4">Chọn tất cả các mục tiêu phù hợp với bạn</p>
                 <div className="grid grid-cols-2 gap-3">
                   {healthGoalOptions.map((goal, index) => (
                     <motion.button
@@ -380,7 +384,12 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
                             <Check className="w-3 h-3 text-white" />
                           )}
                         </motion.div>
-                        {goal}
+                        {goal === 'Lose Weight' ? 'Giảm cân' :
+                         goal === 'Build Muscle' ? 'Tăng cơ' :
+                         goal === 'Improve Energy' ? 'Tăng cường năng lượng' :
+                         goal === 'Better Sleep' ? 'Cải thiện giấc ngủ' :
+                         goal === 'Reduce Stress' ? 'Giảm căng thẳng' :
+                         goal === 'Heart Health' ? 'Sức khỏe tim mạch' : goal}
                       </div>
                     </motion.button>
                   ))}
@@ -401,13 +410,13 @@ export function HealthFormStepper({ onComplete }: HealthFormStepperProps) {
             className="flex items-center gap-2"
           >
             <ChevronLeft className="w-4 h-4" />
-            Back
+            Quay lại
           </Button>
         </motion.div>
 
         <motion.div whileHover={{ x: 3 }} whileTap={{ scale: 0.95 }}>
           <Button onClick={nextStep} className="flex items-center gap-2">
-            {currentStep === steps.length ? 'Complete' : 'Next'}
+            {currentStep === steps.length ? 'Hoàn tất' : 'Tiếp theo'}
             <ChevronRight className="w-4 h-4" />
           </Button>
         </motion.div>

@@ -8,13 +8,24 @@ import { MainLayout } from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useWishlistStore } from '@/store/wishlist-store';
 import { useCartStore } from '@/store/cart-store';
+import { useAuthStore } from '@/store/auth-store';
+import { isUserLoggedIn } from '@/lib/auth-api';
+import { useRouter, usePathname } from 'next/navigation';
 import { formatVND } from '@/lib/utils';
 
 export default function WishlistPage() {
   const { items, removeItem } = useWishlistStore();
   const { addItem } = useCartStore();
+  const { isAuthenticated: _isAuthenticated } = useAuthStore();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const handleAddToCart = (item: typeof items[0]) => {
+    if (!isUserLoggedIn()) {
+      router.push(`/auth/login?returnUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
     addItem({
       id: item.id,
       productId: item.id,

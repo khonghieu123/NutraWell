@@ -5,8 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fadeIn } from '@/lib/motion';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Package, Loader2, CheckCircle, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, Package, Loader2, CheckCircle, ShoppingCart, Star, ThumbsUp, UserCircle, MessageSquare } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter, usePathname } from 'next/navigation';
 import {
   ImageGallery,
   AnimatedPrice,
@@ -16,8 +17,11 @@ import {
   MobileStickyBar,
 } from '@/components/products/detail';
 import { MainLayout } from '@/components/layout';
+import { PharmacyProductGrid } from '@/components/sections/pharmacy-product-grid';
 import { useCartStore } from '@/store/cart-store';
-import { fetchProductById } from '@/lib/product-api';
+import { useAuthStore } from '@/store/auth-store';
+import { fetchProductById, fetchProductBySlug } from '@/lib/product-api';
+import { isUserLoggedIn } from '@/lib/auth-api';
 
 interface ProductDetailPageProps {
   params: Promise<{ id: string }>;
@@ -28,18 +32,32 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
   const [quantity, setQuantity] = useState(1);
   const [toastVisible, setToastVisible] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const { isAuthenticated: _isAuthenticated } = useAuthStore();
   const { addItem } = useCartStore();
-
-  const productId = parseInt(id, 10);
+  const isNumeric = /^\d+$/.test(id);
+  const productId = isNumeric ? parseInt(id, 10) : null;
 
   const { data: product, isLoading, error } = useQuery({
-    queryKey: ['product', productId],
-    queryFn: () => fetchProductById(productId),
-    enabled: !isNaN(productId),
+    queryKey: ['product', id],
+    queryFn: () => {
+      if (isNumeric && productId !== null) {
+        return fetchProductById(productId);
+      }
+      return fetchProductBySlug(id);
+    },
+    enabled: true,
   });
 
   const handleAddToCart = () => {
     if (!product) return;
+    
+    if (!isUserLoggedIn()) {
+      router.push(`/auth/login?returnUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    
     addItem({
       id: String(product.id),
       productId: String(product.id),
@@ -52,6 +70,26 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
     setTimeout(() => setToastVisible(false), 2500);
     // Reset quantity after adding
     setQuantity(1);
+  };
+
+  const handleBuyNow = () => {
+    if (!product) return;
+    
+    if (!isUserLoggedIn()) {
+      router.push(`/auth/login?returnUrl=${encodeURIComponent('/checkout')}`);
+      return;
+    }
+    
+    addItem({
+      id: String(product.id),
+      productId: String(product.id),
+      name: product.name,
+      price: product.price,
+      image: product.thumbnailUrl || '',
+      quantity,
+    });
+    
+    router.push('/checkout');
   };
 
   // Loading state
@@ -127,8 +165,11 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
 
   return (
     <MainLayout>
-      <div className="min-h-screen bg-background pb-24 lg:pb-8">
-        <div className="container mx-auto px-4 py-8">
+      <div className="min-h-screen bg-slate-50/40 pb-24 lg:pb-12 relative overflow-hidden">
+        {/* Background Gradients */}
+        <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-br from-indigo-100/40 via-emerald-50/40 to-teal-100/40 pointer-events-none blur-3xl" />
+        
+        <div className="container mx-auto px-4 py-8 relative z-10">
           {/* Back Button */}
           <Link href="/products">
             <Button variant="ghost" className="mb-6">
@@ -139,7 +180,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
 
           {/* Product Detail */}
           <motion.div
-            className="glass-lg rounded-container p-6 lg:p-8 max-w-6xl mx-auto"
+            className="bg-white/90 backdrop-blur-xl rounded-[2.5rem] p-6 lg:p-10 max-w-6xl mx-auto shadow-[0_20px_80px_rgba(16,185,129,0.06)] ring-1 ring-white border border-slate-100/60"
             variants={fadeIn}
             initial="initial"
             animate="animate"
@@ -170,7 +211,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                 </p>
 
                 {/* Title */}
-                <h1 className="text-3xl lg:text-4xl font-bold text-foreground">
+                <h1 className="text-3xl lg:text-[2.5rem] leading-tight font-extrabold text-slate-800 drop-shadow-sm">
                   {product.name}
                 </h1>
 
@@ -222,14 +263,22 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
                     />
                   </div>
 
-                  <div className="flex-1 w-full sm:w-auto sm:pt-7">
+                  <div className="flex-1 w-full sm:w-auto sm:pt-7 flex flex-col sm:flex-row items-center gap-3">
                     <AddToCartButton
                       productId={String(product.id)}
                       quantity={quantity}
                       onAddToCart={handleAddToCart}
                       disabled={!inStock}
-                      className="w-full sm:w-auto"
+                      className="w-full sm:w-auto flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border-2 border-emerald-200 shadow-none"
                     />
+                    
+                    <Button
+                      onClick={handleBuyNow}
+                      disabled={!inStock}
+                      className="w-full sm:w-auto flex-1 h-[56px] rounded-[1rem] bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white font-bold text-[15px] shadow-[0_8px_25px_rgba(244,63,94,0.3)] transition-all hover:shadow-[0_10px_30px_rgba(244,63,94,0.4)] hover:-translate-y-0.5"
+                    >
+                      Mua Ngay
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -237,8 +286,82 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
           </motion.div>
 
           {/* Product Details Accordion */}
-          <div className="max-w-6xl mx-auto mt-8">
+          <div className="max-w-6xl mx-auto mt-10">
             <ProductAccordion sections={accordionSections} />
+          </div>
+
+          {/* Customer Reviews Section */}
+          <div className="max-w-6xl mx-auto mt-10 bg-white rounded-[2.5rem] p-6 lg:p-8 shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-slate-100 relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-amber-200/20 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+            
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 relative z-10 gap-4">
+              <h2 className="text-xl lg:text-2xl font-extrabold text-slate-800 flex items-center gap-3">
+                <span className="w-2.5 h-8 bg-gradient-to-b from-amber-400 to-orange-500 rounded-full shadow-[0_0_15px_rgba(245,158,11,0.5)]"></span>
+                Đánh Giá Của Khách Hàng
+              </h2>
+              <div className="flex items-center gap-2 px-4 py-2 bg-amber-50 rounded-full border border-amber-100 w-fit">
+                <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
+                <span className="font-bold text-amber-700">4.9</span>
+                <span className="text-sm text-amber-600/80 font-medium">(128 đánh giá)</span>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6 relative z-10">
+              {/* Review 1 */}
+              <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-100 hover:shadow-md hover:border-amber-100 transition-all">
+                <div className="flex justify-between items-start mb-3">
+                  <div className="flex items-center gap-3">
+                    <UserCircle className="w-10 h-10 text-slate-300" />
+                    <div>
+                      <p className="font-bold text-slate-700 text-sm">Trần Văn Hoàng</p>
+                      <p className="text-xs text-slate-400">Đã mua hàng - 2 ngày trước</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    {[1,2,3,4,5].map(i => <Star key={i} className="w-4 h-4 text-amber-500 fill-amber-500" />)}
+                  </div>
+                </div>
+                <p className="text-slate-600 text-sm leading-relaxed">"Sản phẩm rất tốt, giao hàng cực kỳ nhanh chóng. Đóng gói cẩn thận, date còn rất xa. Chắc chắn sẽ quay lại ủng hộ nhà thuốc."</p>
+                <div className="mt-4 flex items-center gap-2 text-xs font-medium text-slate-400 cursor-pointer hover:text-emerald-600 transition-colors">
+                  <ThumbsUp className="w-3.5 h-3.5" /> Hữu ích (12)
+                </div>
+              </div>
+
+              {/* Review 2 */}
+              <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-100 hover:shadow-md hover:border-amber-100 transition-all">
+                <div className="flex justify-between items-start mb-3">
+                  <div className="flex items-center gap-3">
+                    <UserCircle className="w-10 h-10 text-slate-300" />
+                    <div>
+                      <p className="font-bold text-slate-700 text-sm">Nguyễn Thị Mai</p>
+                      <p className="text-xs text-slate-400">Đã mua hàng - 1 tuần trước</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    {[1,2,3,4,5].map(i => <Star key={i} className="w-4 h-4 text-amber-500 fill-amber-500" />)}
+                  </div>
+                </div>
+                <p className="text-slate-600 text-sm leading-relaxed">"Chất lượng tuyệt vời. Mình mua cho người nhà dùng thấy hiệu quả rõ rệt. Dịch vụ chăm sóc khách hàng cũng rất tận tình giải đáp."</p>
+                <div className="mt-4 flex items-center gap-2 text-xs font-medium text-slate-400 cursor-pointer hover:text-emerald-600 transition-colors">
+                  <ThumbsUp className="w-3.5 h-3.5" /> Hữu ích (8)
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-6 text-center">
+              <Button variant="outline" className="rounded-full border-slate-200 text-slate-600 hover:text-amber-700 hover:bg-amber-50 hover:border-amber-200 transition-colors">
+                <MessageSquare className="w-4 h-4 mr-2" /> Xem tất cả 128 đánh giá
+              </Button>
+            </div>
+          </div>
+
+          {/* Recommended Products */}
+          <div className="max-w-6xl mx-auto mt-10">
+            <PharmacyProductGrid 
+              title="Gợi Ý Dành Cho Bạn" 
+              subtitle="Các sản phẩm khách hàng thường mua cùng"
+              type="normal"
+            />
           </div>
         </div>
 
@@ -249,6 +372,7 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
             quantity={quantity}
             onQuantityChange={setQuantity}
             onAddToCart={handleAddToCart}
+            onBuyNow={handleBuyNow}
             triggerRef={heroRef}
           />
         )}

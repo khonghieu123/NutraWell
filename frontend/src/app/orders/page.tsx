@@ -2,13 +2,16 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Package, Search, Filter, ChevronDown, ShoppingCart, CheckCircle, ShoppingBag } from 'lucide-react';
+import { Package, Search, Filter, ChevronDown, ShoppingCart, CheckCircle, ShoppingBag, Sparkles } from 'lucide-react';
 import { OrderCard } from '@/components/orders/order-card';
 import { AIRatingModal } from '@/components/orders/ai-rating-modal';
 import { useCartStore } from '@/store/cart-store';
-import { useOrderStore, type Order } from '@/store/order-store';
+import { type Order } from '@/store/order-store';
 import { MainLayout } from '@/components/layout';
 import Link from 'next/link';
+import { useEffect } from 'react';
+import { getMyOrdersApi } from '@/lib/order-api';
+import { isUserLoggedIn } from '@/lib/auth-api';
 
 type FilterStatus = 'all' | Order['status'];
 
@@ -21,7 +24,62 @@ export default function OrderHistoryPage() {
   const [reorderSuccess, setReorderSuccess] = useState<string | null>(null);
 
   const { addItem } = useCartStore();
-  const { orders } = useOrderStore();
+  
+  const [apiOrders, setApiOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchOrders() {
+      if (!isUserLoggedIn()) {
+        setIsLoading(false);
+        return;
+      }
+      try {
+        const data = await getMyOrdersApi();
+        const mappedOrders: Order[] = data.map((dto) => {
+          let status: Order['status'] = 'ordered';
+          if (dto.status === 'PROCESSING') status = 'processing';
+          if (dto.status === 'SHIPPED') status = 'shipped';
+          if (dto.status === 'DELIVERED') status = 'delivered';
+
+          return {
+            id: dto.id.toString(),
+            orderNumber: `#DH-${dto.id}`,
+            date: new Date(dto.createdAt).toLocaleString('vi-VN'),
+            total: dto.totalAmount,
+            status: status,
+            items: dto.items.map(item => ({
+              id: item.productId.toString(),
+              name: item.productName,
+              price: item.price,
+              quantity: item.quantity,
+              image: item.productImage || 'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?w=400&h=400&fit=crop'
+            })),
+            timeline: [
+              {
+                status: 'ordered',
+                date: new Date(dto.createdAt).toLocaleString('vi-VN'),
+                description: 'Đơn hàng đã được ghi nhận',
+              }
+            ],
+            shippingAddress: dto.shippingAddress || '',
+            customerName: dto.customerName || '',
+            customerPhone: dto.phone || '',
+            customerEmail: '',
+            paymentMethod: 'Thanh toán tiền mặt' // Default
+          };
+        });
+        setApiOrders(mappedOrders);
+      } catch (err) {
+        console.error('Lỗi khi tải đơn hàng:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchOrders();
+  }, []);
+
+  const orders = apiOrders;
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
@@ -67,21 +125,25 @@ export default function OrderHistoryPage() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-emerald-100/50 shadow-sm">
         <div className="max-w-4xl mx-auto px-4 py-6">
-          <div className="flex items-center gap-4 mb-6">
-            <motion.div
-              className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center"
-              animate={{ rotate: [0, 5, -5, 0] }}
-              transition={{ duration: 4, repeat: Infinity }}
-            >
-              <Package className="w-6 h-6 text-primary" />
-            </motion.div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">Đơn Hàng Của Tôi</h1>
-              <p className="text-gray-500">
-                {orders.length === 0
-                  ? 'Chưa có đơn hàng nào'
-                  : `${orders.length} đơn hàng`}
-              </p>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-4">
+              <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0 mr-2">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-md group-hover:shadow-lg group-hover:scale-105 transition-all duration-200">
+                  <Sparkles className="h-6 w-6 text-white" />
+                </div>
+                <span className="hidden sm:block text-2xl font-bold tracking-tight">
+                  <span className="text-emerald-700">Nutra</span><span className="text-teal-600">Well</span>
+                </span>
+              </Link>
+              <div className="h-10 w-px bg-gray-200 hidden sm:block mx-2"></div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">Đơn Hàng Của Tôi</h1>
+                <p className="text-gray-500">
+                  {orders.length === 0
+                    ? 'Chưa có đơn hàng nào'
+                    : `${orders.length} đơn hàng`}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -171,7 +233,16 @@ export default function OrderHistoryPage() {
       <main className="max-w-4xl mx-auto px-4 py-8">
         <div className="space-y-4">
           <AnimatePresence mode="popLayout">
-            {orders.length === 0 ? (
+            {isLoading ? (
+              <div className="text-center py-20 flex flex-col items-center justify-center">
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                  className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full mb-4"
+                />
+                <p className="text-gray-500">Đang tải danh sách đơn hàng...</p>
+              </div>
+            ) : orders.length === 0 ? (
               /* Empty state when NO orders at all */
               <motion.div
                 initial={{ opacity: 0 }}

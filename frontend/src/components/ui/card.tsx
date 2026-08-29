@@ -21,8 +21,8 @@ export function Card({
   return (
     <motion.div
       className={cn(
-        'bg-white rounded-card p-6 shadow-soft relative overflow-hidden',
-        'border border-slate-200/50',
+        'bg-slate-900/50 backdrop-blur-sm rounded-card p-6 shadow-lg shadow-emerald-500/5 relative overflow-hidden',
+        'border border-white/[0.08]',
         className
       )}
       variants={fadeInUp}
@@ -62,7 +62,7 @@ interface CardTitleProps {
 }
 
 export function CardTitle({ children, className }: CardTitleProps): React.JSX.Element {
-  return <h3 className={cn('text-2xl font-bold text-text', className)}>{children}</h3>;
+  return <h3 className={cn('text-2xl font-bold text-white', className)}>{children}</h3>;
 }
 
 interface CardDescriptionProps {
@@ -71,7 +71,7 @@ interface CardDescriptionProps {
 }
 
 export function CardDescription({ children, className }: CardDescriptionProps): React.JSX.Element {
-  return <p className={cn('text-text-muted', className)}>{children}</p>;
+  return <p className={cn('text-slate-400', className)}>{children}</p>;
 }
 
 interface CardContentProps {

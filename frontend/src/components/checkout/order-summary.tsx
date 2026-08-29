@@ -20,6 +20,8 @@ interface OrderSummaryProps {
   shipping: number;
   total: number;
   promoCode?: string;
+  onCheckout?: () => void;
+  isSubmitting?: boolean;
 }
 
 export function OrderSummary({
@@ -29,10 +31,12 @@ export function OrderSummary({
   shipping,
   total,
   promoCode,
+  onCheckout,
+  isSubmitting = false,
 }: OrderSummaryProps) {
   return (
     <motion.div
-      className="sticky top-24"
+      className="relative"
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: 0.2 }}
@@ -151,7 +155,7 @@ export function OrderSummary({
 
         {/* Trust badges */}
         <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 border-t">
-          <div className="flex items-center justify-center gap-2 text-green-700">
+          <div className="flex items-center justify-center gap-2 text-green-700 mb-4">
             <motion.div
               animate={{ scale: [1, 1.1, 1] }}
               transition={{ duration: 2, repeat: Infinity }}
@@ -160,6 +164,32 @@ export function OrderSummary({
             </motion.div>
             <span className="text-sm font-medium">Thanh toán bảo mật</span>
           </div>
+
+          {onCheckout && (
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={onCheckout}
+              disabled={isSubmitting}
+              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-base shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 disabled:opacity-70 transition-all"
+            >
+              {isSubmitting ? (
+                <>
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                    className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full"
+                  />
+                  Đang xử lý...
+                </>
+              ) : (
+                <>
+                  <Shield className="w-5 h-5" />
+                  Xác Nhận Đặt Hàng
+                </>
+              )}
+            </motion.button>
+          )}
         </div>
       </motion.div>
 

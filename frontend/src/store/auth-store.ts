@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import {
   loginApi,
   registerApi,
@@ -68,7 +68,7 @@ export const useAuthStore = create<AuthStore>()(
 
           // Set cookie for middleware
           if (typeof document !== 'undefined') {
-            document.cookie = `auth-token=${response.token}; path=/; max-age=${60 * 60 * 24 * 7}`;
+            document.cookie = `auth-token=${response.token}; path=/`; // Session cookie
           }
 
           return true;
@@ -96,7 +96,7 @@ export const useAuthStore = create<AuthStore>()(
           set({ user, isAuthenticated: true, isLoading: false, error: null });
 
           if (typeof document !== 'undefined') {
-            document.cookie = `auth-token=${response.token}; path=/; max-age=${60 * 60 * 24 * 7}`;
+            document.cookie = `auth-token=${response.token}; path=/`; // Session cookie
           }
 
           return true;
@@ -170,6 +170,7 @@ export const useAuthStore = create<AuthStore>()(
     }),
     {
       name: 'auth',
+      storage: createJSONStorage(() => sessionStorage), // S- d_ng sessionStorage ` trAnh t `Tng `ng nh-p li
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,

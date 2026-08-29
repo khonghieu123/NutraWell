@@ -30,6 +30,20 @@ spring:
       host: localhost
       port: 6379
 
+  # Gmail SMTP Configuration
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${SMTP_USERNAME:khongminhhieu0708@gmail.com}
+    password: ${SMTP_PASSWORD:mzmmuginlqsapgyx}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
 server:
   port: 8080
   servlet:
@@ -65,3 +79,14 @@ server:
 jwt:
   secret: ${JWT_SECRET:NutraWellSecretKey2026ForJWTAuthenticationDevelopmentOnlyChangeInProd}
   expiration: ${JWT_EXPIRATION:86400000}
+
+# --------------------------------------------------------------------------
+# 3. CẤU HÌNH VNPAY (Thanh toán)
+# --------------------------------------------------------------------------
+vnpay:
+  tmn-code: ${VNP_TMN_CODE:C8M39VIB}
+  hash-secret: ${VNP_HASH_SECRET:LPNUVKFWWCA9KDUVPZKM33VA2OO13SBE}
+  pay-url: ${VNP_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  return-url: ${VNP_RETURN_URL:http://localhost:3000/checkout/payment-result}
+
+

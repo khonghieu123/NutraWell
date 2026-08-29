@@ -55,8 +55,8 @@ export default function AdminLoginPage() {
     if (success) {
       // Kiểm tra quyền admin trước khi chuyển hướng
       const authState = useAuthStore.getState();
-      if (authState.user?.role === 'ROLE_ADMIN') {
-        router.push('/admin');
+      if (authState.user?.role === 'ROLE_ADMIN' || authState.user?.role === 'admin') {
+        router.push('/admin/dashboard');
       } else {
         // Người dùng không có quyền admin
         useAuthStore.getState().logout();
@@ -176,6 +176,7 @@ export default function AdminLoginPage() {
                     onFocus={() => setIsFocused('email')}
                     onBlur={() => setIsFocused(null)}
                     placeholder="admin@nutrawell.com"
+                    autoComplete="off"
                     className="w-full px-4 py-3.5 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
                     disabled={isLoading}
                   />
@@ -211,6 +212,7 @@ export default function AdminLoginPage() {
                     onFocus={() => setIsFocused('password')}
                     onBlur={() => setIsFocused(null)}
                     placeholder="••••••••••"
+                    autoComplete="new-password"
                     className="w-full px-4 py-3.5 pr-12 bg-transparent text-sm text-white placeholder-slate-500 outline-none"
                     disabled={isLoading}
                   />

@@ -19,6 +19,8 @@ const protectedRoutes = [
   '/customers',
   '/settings',
   '/admin',
+  '/health-profile',
+  '/orders',
 ];
 
 export function middleware(request: NextRequest) {
@@ -27,13 +29,14 @@ export function middleware(request: NextRequest) {
   // Check if the route requires authentication
   const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
 
-  if (isProtectedRoute) {
+  if (isProtectedRoute && !pathname.startsWith('/admin/login')) {
     // Check for auth token (non-httpOnly cookie set alongside the session)
     const authToken = request.cookies.get('auth-token')?.value;
 
     if (!authToken) {
-      // Redirect to login page with return URL
-      const loginUrl = new URL('/auth/login', request.url);
+      // Redirect to appropriate login page with return URL
+      const loginPath = pathname.startsWith('/admin') ? '/admin/login' : '/auth/login';
+      const loginUrl = new URL(loginPath, request.url);
       loginUrl.searchParams.set('returnUrl', pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -53,5 +56,7 @@ export const config = {
     '/customers/:path*',
     '/settings/:path*',
     '/admin/:path*',
+    '/health-profile/:path*',
+    '/orders/:path*',
   ],
 };

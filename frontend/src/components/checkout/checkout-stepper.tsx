@@ -74,7 +74,7 @@ export function CheckoutStepper({ steps, currentStep }: CheckoutStepperProps) {
                 animate={{
                   scale: isCurrent ? 1.1 : 1,
                   boxShadow: isCurrent
-                    ? '0 0 20px rgba(var(--primary-rgb), 0.5)'
+                    ? '0 0 20px rgba(16, 185, 129, 0.5)'
                     : '0 0 0px rgba(0, 0, 0, 0)',
                 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
